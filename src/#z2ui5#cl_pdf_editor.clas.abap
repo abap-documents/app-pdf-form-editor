@@ -25,7 +25,9 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     "   declarations, and the preview prints with sample values for them.
     "   The class need not exist anywhere
     " - Samples starts from one of the forms of z2ui5_cl_pdf_samples,
-    "   Import from the source of a class somebody pastes
+    "   Import from the source of a class somebody pastes - or from the
+    "   layout of an Adobe form (its XDP file), which comes in as a form
+    "   with a class for what it binds
     " - Export shows the whole class - the definition as it is, and an
     "   implementation with the form in get( ) - and the statements that
     "   print it: zabaputil_cl_util_pdf_form=>print( NEW zcl_my_form( ) ).
@@ -418,6 +420,10 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_refreshed   TYPE abap_bool.
     DATA mv_print_force TYPE abap_bool.
     DATA mv_printed_def TYPE string.
+    "! what an imported Adobe form has and the form made of it has not, a
+    "! line each. Of this session, and listed by Check until another form
+    "! starts
+    DATA mt_import_note TYPE string_table.
     "! the printout is older than the form: it was not made while the
     "! canvas was on screen
     DATA mv_stale       TYPE abap_bool.
@@ -766,6 +772,20 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
         val           TYPE string
       RETURNING
         VALUE(result) TYPE abap_bool.
+    "! The form of the layout of an Adobe form, and a class for what it binds
+    "! @parameter val    | the XDP file as text
+    "! @parameter result | false when the text is no template the engine reads
+    METHODS form_xdp
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+    "! The width and the height of the page in mm, turned for landscape:
+    "! of a format with a name, or of a size of its own as `80x62`
+    METHODS page_size
+      EXPORTING
+        width  TYPE numeric
+        height TYPE numeric.
     "! One of the forms of z2ui5_cl_pdf_samples, with its class
     METHODS sample_set
       IMPORTING
@@ -2106,6 +2126,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
   METHOD view_form_properties.
 
     DATA content TYPE REF TO /z2ui5/cl_ui5_view_builder.
+    DATA formats TYPE REF TO /z2ui5/cl_ui5_view_builder.
     content = parent->ele( `VBox`
         )->a( n = `visible` v = client->_bind( ms_pane-form )
         )->ele( n = `SimpleForm` ns = `f`
@@ -2138,7 +2159,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         )->tag( `Label`
             )->a( n = `text` v = `Page` ).
 
-    content->ele( `Select`
+    formats = content->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( ms_head-format )
         )->a( n = `change`      v = client->_event( `APPLY` )
 
@@ -2157,6 +2178,16 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         )->tag( n = `Item` ns = `core`
             )->a( n = `key`  v = `LEGAL`
             )->a( n = `text` v = `Legal` ).
+
+    " a size of its own, width x height in mm - the label or the ticket an
+    " Adobe form was made for: an item only a form brings along, or the
+    " select would put the form back onto its first one
+    IF ms_head-format IS NOT INITIAL AND ms_head-format <> `A4` AND ms_head-format <> `A5`
+        AND ms_head-format <> `A3` AND ms_head-format <> `LETTER` AND ms_head-format <> `LEGAL`.
+      formats->tag( n = `Item` ns = `core`
+          )->a( n = `key`  v = ms_head-format
+          )->a( n = `text` v = |{ ms_head-format } mm| ).
+    ENDIF.
 
     content->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( ms_head-orientation )
@@ -2464,12 +2495,12 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
             )->ele( `Dialog`
                 )->a( n = `afterClose`   v = client->_event( `POPUP_CLOSED` )
-                )->a( n = `title`        v = `Import: the source of a class`
+                )->a( n = `title`        v = `Import: the source of a class, or an Adobe form`
                 )->a( n = `contentWidth` v = `64rem`
 
                 )->tag( `TextArea`
                     )->a( n = `value`       v = client->_bind( mv_paste )
-                    )->a( n = `placeholder` v = `The source of a class - with its implementation, or the definition alone`
+                    )->a( n = `placeholder` v = `The source of a class - with its implementation, or the definition alone - or the layout of an Adobe form (XDP)`
                     )->a( n = `rows`        v = `22`
                     )->a( n = `width`       v = `100%`
                     )->a( n = `wrapping`    v = `Off`
@@ -2477,8 +2508,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `value`             v = client->_bind( mv_upload )
                     )->a( n = `path`              v = client->_bind( mv_upload_name )
                     )->a( n = `buttonText`        v = `Or a file`
-                    )->a( n = `tooltip`           v = `The file Export has downloaded, or any source of a class`
-                    )->a( n = `fileType`          v = `abap,txt`
+                    )->a( n = `tooltip`           v = `The file Export has downloaded, any source of a class, or the XDP file of an Adobe form`
+                    )->a( n = `fileType`          v = `abap,txt,xdp,xml`
                     )->a( n = `checkDirectUpload` v = `true`
                     )->a( n = `upload`            v = client->_event( `PASTE_FILE` )
 
@@ -5019,6 +5050,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " a new form has the layout of the one it replaces
     ls_new = zabaputil_cl_util_pdf_form=>new_form( ).
     ls_new-absolute = ms_head-absolute.
+    CLEAR mt_import_note.
     form_set( ls_new ).
     view_display( ).
 
@@ -5235,7 +5267,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA ls_problem TYPE ty_s_problem.
     DATA lv_width TYPE p LENGTH 8 DECIMALS 2.
     DATA lv_height TYPE p LENGTH 8 DECIMALS 2.
-    DATA lv_swap TYPE p LENGTH 8 DECIMALS 2.
+    DATA lv_note TYPE string.
+    DATA lv_name TYPE string.
     FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
 
     " what keeps the definition from being the class of a form
@@ -5279,27 +5312,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ENDLOOP.
 
     " what stands at a place that is not on the page
-    lv_width = 210.
-    lv_height = 297.
-    CASE ms_head-format.
-      WHEN `A3`.
-        lv_width = 297.
-        lv_height = 420.
-      WHEN `A5`.
-        lv_width = 148.
-        lv_height = 210.
-      WHEN `LETTER`.
-        lv_width = '215.9'.
-        lv_height = '279.4'.
-      WHEN `LEGAL`.
-        lv_width = '215.9'.
-        lv_height = '355.6'.
-    ENDCASE.
-    IF ms_head-orientation = `L`.
-      lv_swap = lv_width.
-      lv_width = lv_height.
-      lv_height = lv_swap.
-    ENDIF.
+    page_size( IMPORTING width  = lv_width
+                         height = lv_height ).
     LOOP AT mt_element ASSIGNING <element>.
       " of an element of a block the y counts from the top of the block
       IF <element>-block IS NOT INITIAL
@@ -5327,6 +5341,25 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       ls_problem-text = `Hidden: the form has it, the printout does not`.
       ls_problem-info = <element>-name.
       ls_problem-icon = `sap-icon://hide`.
+      INSERT ls_problem INTO TABLE mt_problem.
+    ENDLOOP.
+
+    " what an imported Adobe form has and the form has not: a note begins
+    " with the name of the object it is about, when it is about one
+    LOOP AT mt_import_note INTO lv_note.
+      CLEAR ls_problem.
+      ls_problem-text = lv_note.
+      ls_problem-info = `Adobe form`.
+      ls_problem-icon = `sap-icon://hint`.
+      ls_problem-target = `FORM`.
+      IF lv_note CS `: `.
+        lv_name = substring_before( val = lv_note
+                                    sub = `: ` ).
+        READ TABLE mt_element WITH KEY name = lv_name TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          ls_problem-element = sy-tabix.
+        ENDIF.
+      ENDIF.
       INSERT ls_problem INTO TABLE mt_problem.
     ENDLOOP.
 
@@ -5633,6 +5666,24 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
   METHOD form_paste.
     DATA lx_paste TYPE REF TO zabaputil_cx_util_pdf_error.
 
+    " the layout of an Adobe form: the template of the XML Forms
+    " Architecture, which names its namespace
+    IF mv_paste CS `<template` AND mv_paste CS `xfa-template`.
+      IF form_xdp( mv_paste ) = abap_false.
+        RETURN.
+      ENDIF.
+      client->popup_destroy( ).
+      mv_popup = abap_false.
+      view_display( ).
+      IF mt_import_note IS INITIAL.
+        client->message_toast_display( |The Adobe form is a form of { lines( mt_element ) } elements| ).
+      ELSE.
+        client->message_toast_display( |The Adobe form is a form of { lines( mt_element ) } elements - | &&
+                                       |Check lists what was left out ({ lines( mt_import_note ) })| ).
+      ENDIF.
+      RETURN.
+    ENDIF.
+
     TRY.
         zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_source=>form_text( mv_paste ) ).
       CATCH zabaputil_cx_util_pdf_error INTO lx_paste.
@@ -5665,9 +5716,92 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       mv_definition = lv_definition.
       mv_implementation = zabaputil_cl_util_pdf_source=>implementation( val ).
     ENDIF.
+    CLEAR mt_import_note.
     form_set( ls_form ).
     undo_reset( ).
     result = abap_true.
+
+  ENDMETHOD.
+
+  METHOD form_xdp.
+    DATA ls_result TYPE zabaputil_cl_util_pdf_xdp=>ty_s_result.
+    DATA lx_error TYPE REF TO cx_root.
+    DATA lv_source TYPE string.
+
+    " a file that only looks like a template must not end the editor
+    TRY.
+        ls_result = zabaputil_cl_util_pdf_xdp=>convert( val ).
+      CATCH cx_root INTO lx_error.
+        client->message_box_display( text = lx_error
+                                     type = `error` ).
+        RETURN.
+    ENDTRY.
+
+    " a template comes without a class: the one Export writes for a form
+    " that has none - an attribute for every field the template binds - is
+    " the model from now on
+    CLEAR mv_definition.
+    CLEAR mv_implementation.
+    form_take( ls_result-form ).
+    lv_source = code( ).
+    IF form_source( lv_source ) = abap_false.
+      RETURN.
+    ENDIF.
+    mt_import_note = ls_result-t_note.
+    refresh( ).
+    result = abap_true.
+
+  ENDMETHOD.
+
+  METHOD page_size.
+    DATA lv_format TYPE string.
+    DATA lv_wide TYPE string.
+    DATA lv_high TYPE string.
+    DATA lv_at TYPE i.
+    DATA lv_swap TYPE p LENGTH 8 DECIMALS 2.
+
+    width = 210.
+    height = 297.
+    lv_format = to_upper( ms_head-format ).
+    CASE lv_format.
+      WHEN `A3`.
+        width = 297.
+        height = 420.
+      WHEN `A5`.
+        width = 148.
+        height = 210.
+      WHEN `LETTER`.
+        width = '215.9'.
+        height = '279.4'.
+      WHEN `LEGAL`.
+        width = '215.9'.
+        height = '355.6'.
+      WHEN OTHERS.
+        " a size of its own, width x height in mm - what the engine prints
+        " an imported label or ticket on
+        lv_at = find( val = lv_format
+                      sub = `X` ).
+        IF lv_at > 0.
+          lv_wide = substring( val = lv_format
+                               len = lv_at ).
+          lv_high = substring( val = lv_format
+                               off = lv_at + 1 ).
+          IF lv_wide CO `0123456789.` AND lv_high CO `0123456789.` AND lv_high IS NOT INITIAL.
+            TRY.
+                width = lv_wide.
+                height = lv_high.
+              CATCH cx_sy_conversion_error.
+                width = 210.
+                height = 297.
+            ENDTRY.
+          ENDIF.
+        ENDIF.
+    ENDCASE.
+    IF ms_head-orientation = `L`.
+      lv_swap = width.
+      width = height.
+      height = lv_swap.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -5970,6 +6104,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " into the editor, its form on screen
     mv_definition = /z2ui5/cl_pdf_samples=>definition( id ).
     CLEAR mv_implementation.
+    CLEAR mt_import_note.
     form_set( /z2ui5/cl_pdf_samples=>form( id ) ).
     undo_reset( ).
 
