@@ -134,6 +134,13 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
         angle      TYPE p LENGTH 8 DECIMALS 2,
         opacity    TYPE p LENGTH 8 DECIMALS 2,
         radius     TYPE p LENGTH 8 DECIMALS 2,
+        "! of a line and a box: the length of a dash in mm, 0 for a solid line
+        dash       TYPE p LENGTH 8 DECIMALS 2,
+        "! of a text at a place: the distance of its lines as a multiple of
+        "! the size, 0 for the usual one
+        leading    TYPE p LENGTH 8 DECIMALS 2,
+        "! of what is on every page: all of them, or FIRST, FOLLOWING, LAST
+        pages      TYPE string,
         bookmark   TYPE i,
         symbology  TYPE string,
         "! of a table: the components added up, comma separated
@@ -184,6 +191,11 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
         "! turned and transparent, at a fixed position
         rotate   TYPE abap_bool,
         radius   TYPE abap_bool,
+        "! a line that can be dashed; the line distance of a text at a
+        "! place; the pages of what is on every page
+        dash     TYPE abap_bool,
+        leading  TYPE abap_bool,
+        pages    TYPE abap_bool,
         color    TYPE abap_bool,
         "! no element is selected: the pane says what to do
         empty    TYPE abap_bool,
@@ -341,7 +353,13 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     "! - the definition as it is on screen, and an implementation with the
     "! form in its get( ). Without a definition, a class for the fields the
     "! form names
+    "! @parameter name  | the name of the class that is written when the
+    "!                    editor has none; ZCL_MY_FORM without
+    "! @parameter types | attributes of that class with a type of their own
     METHODS code
+      IMPORTING
+        name          TYPE string OPTIONAL
+        types         TYPE zabaputil_cl_util_pdf_source=>ty_t_typed OPTIONAL
       RETURNING
         VALUE(result) TYPE string.
 
@@ -421,9 +439,23 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_print_force TYPE abap_bool.
     DATA mv_printed_def TYPE string.
     "! what an imported Adobe form has and the form made of it has not, a
-    "! line each. Of this session, and listed by Check until another form
-    "! starts
+    "! line each. Listed by Check until another form starts, and kept in
+    "! the draft: a line behind the class each, which begins with c_note
     DATA mt_import_note TYPE string_table.
+    CONSTANTS c_note TYPE string VALUE `" Adobe form: `.
+    "! the layout of the Adobe form that was imported, its context and its
+    "! interface as abapGit writes them (.sfpf.xdp, .sfpf.xml, .sfpi.xml),
+    "! and the name of the file of the layout: the three come one after
+    "! the other, in any order, and the form is made again with what is
+    "! there. Of this session - the draft does not carry them
+    DATA mv_xdp           TYPE string.
+    DATA mv_xdp_context   TYPE string.
+    DATA mv_xdp_interface TYPE string.
+    DATA mv_xdp_name      TYPE string.
+    "! the class of that form has the types of its interface
+    DATA mv_xdp_typed     TYPE abap_bool.
+    "! the name of the file that was picked in the Import dialog
+    DATA mv_paste_name    TYPE string.
     "! the printout is older than the form: it was not made while the
     "! canvas was on screen
     DATA mv_stale       TYPE abap_bool.
@@ -763,7 +795,32 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
       IMPORTING
         val TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
     "! The class and the form of what is in the Import dialog
-    METHODS form_paste.
+    "! @parameter confirmed | the user has said that the form on screen,
+    "!                        which has changes, may go
+    METHODS form_paste
+      IMPORTING
+        confirmed TYPE abap_bool DEFAULT abap_false.
+    "! What a text of the Import dialog is: XDP for the layout of an Adobe
+    "! form, CONTEXT and INTERFACE for the two files abapGit writes beside
+    "! it, nothing for the source of a class
+    METHODS paste_kind
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+    "! The name of a class for a form of a name: ZSD_INVOICE.sfpf.xdp is
+    "! ZCL_SD_INVOICE. Nothing for a name that says nothing (form1, data)
+    METHODS class_of_name
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+    "! What the draft holds: the class, and behind it the notes of an import
+    METHODS draft_text
+      RETURNING
+        VALUE(result) TYPE string.
+    "! The files of an imported Adobe form are of another form now
+    METHODS xdp_clear.
     "! The class and the form of a source
     "! @parameter val    | the source of a class, or of its method get( )
     "! @parameter result | false when the text is no form
@@ -772,7 +829,9 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
         val           TYPE string
       RETURNING
         VALUE(result) TYPE abap_bool.
-    "! The form of the layout of an Adobe form, and a class for what it binds
+    "! The form of the layout of an Adobe form, and a class for what it
+    "! binds - with the types of its interface, when the context and the
+    "! interface are there and this system knows the types
     "! @parameter val    | the XDP file as text
     "! @parameter result | false when the text is no template the engine reads
     METHODS form_xdp
@@ -1577,8 +1636,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         )->tag( n = `FileUploader` ns = `z2ui5`
             )->a( n = `value`             v = client->_bind( mv_upload )
             )->a( n = `path`              v = client->_bind( mv_upload_name )
-            )->a( n = `buttonText`        v = `PNG or JPEG`
-            )->a( n = `fileType`          v = `png,jpg,jpeg`
+            )->a( n = `buttonText`        v = `PNG, JPEG or SVG`
+            )->a( n = `fileType`          v = `png,jpg,jpeg,svg`
             )->a( n = `checkDirectUpload` v = `true`
             )->a( n = `visible`           v = client->_bind( ms_show-image )
             )->a( n = `upload`            v = client->_event( `IMAGE_UPLOAD` )
@@ -1768,6 +1827,28 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`   v = client->_bind( ms_edit-radius )
             )->a( n = `min`     v = `0`
             )->a( n = `visible` v = client->_bind( ms_show-radius )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Dash (mm)`
+            )->a( n = `visible` v = client->_bind( ms_show-dash )
+        )->tag( `StepInput`
+            )->a( n = `value`   v = client->_bind( ms_edit-dash )
+            )->a( n = `min`     v = `0`
+            )->a( n = `step`    v = `0.5`
+            )->a( n = `displayValuePrecision` v = `1`
+            )->a( n = `tooltip` v = `The length of a dash and of the gap after it - 0 for a solid line`
+            )->a( n = `visible` v = client->_bind( ms_show-dash )
+            )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Line distance`
+            )->a( n = `visible` v = client->_bind( ms_show-leading )
+        )->tag( `StepInput`
+            )->a( n = `value`   v = client->_bind( ms_edit-leading )
+            )->a( n = `min`     v = `0`
+            )->a( n = `step`    v = `0.05`
+            )->a( n = `displayValuePrecision` v = `2`
+            )->a( n = `tooltip` v = `From one line to the next, as a multiple of the size - 0 for the usual 1.25`
+            )->a( n = `visible` v = client->_bind( ms_show-leading )
             )->a( n = `change`  v = client->_event( `APPLY` ) ).
 
     " where it stands
@@ -1804,10 +1885,29 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `text`     v = `on every page`
             )->a( n = `selected` v = client->_bind( ms_edit-every_page )
             )->a( n = `visible`  v = client->_bind( ms_show-position )
-            )->a( n = `select`   v = client->_event( `APPLY` )
-        )->tag( `Label`
-            )->a( n = `text`    v = `X / Y (mm)`
-            )->a( n = `visible` v = client->_bind( ms_show-position )
+            )->a( n = `select`   v = client->_event( `APPLY` ) ).
+    " which of the pages: the first one, those after it, the last one
+    content->ele( `Select`
+        )->a( n = `selectedKey` v = client->_bind( ms_edit-pages )
+        )->a( n = `tooltip`     v = `The pages it is on - the last one is known when the form is printed`
+        )->a( n = `visible`     v = client->_bind( ms_show-pages )
+        )->a( n = `change`      v = client->_event( `APPLY` )
+
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = ``
+            )->a( n = `text` v = `all pages`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `FIRST`
+            )->a( n = `text` v = `the first page`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `FOLLOWING`
+            )->a( n = `text` v = `the following pages`
+        )->tag( n = `Item` ns = `core`
+            )->a( n = `key`  v = `LAST`
+            )->a( n = `text` v = `the last page` ).
+    content->tag( `Label`
+        )->a( n = `text`    v = `X / Y (mm)`
+        )->a( n = `visible` v = client->_bind( ms_show-position )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-x )
             )->a( n = `visible` v = client->_bind( ms_show-position )
@@ -2500,7 +2600,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
                 )->tag( `TextArea`
                     )->a( n = `value`       v = client->_bind( mv_paste )
-                    )->a( n = `placeholder` v = `The source of a class - with its implementation, or the definition alone - or the layout of an Adobe form (XDP)`
+                    )->a( n = `placeholder` v = `The source of a class - with its implementation, or the definition alone - or the layout of an Adobe form (XDP), ` &&
+                                                 `then its context and its interface as abapGit writes them (.sfpf.xml, .sfpi.xml) for the types`
                     )->a( n = `rows`        v = `22`
                     )->a( n = `width`       v = `100%`
                     )->a( n = `wrapping`    v = `Off`
@@ -2508,7 +2609,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `value`             v = client->_bind( mv_upload )
                     )->a( n = `path`              v = client->_bind( mv_upload_name )
                     )->a( n = `buttonText`        v = `Or a file`
-                    )->a( n = `tooltip`           v = `The file Export has downloaded, any source of a class, or the XDP file of an Adobe form`
+                    )->a( n = `tooltip`           v = `The file Export has downloaded, any source of a class, or the files of an Adobe form: its layout (.xdp), ` &&
+                                                       `and for the types of its class the context (.sfpf.xml) and the interface (.sfpi.xml), one after the other`
                     )->a( n = `fileType`          v = `abap,txt,xdp,xml`
                     )->a( n = `checkDirectUpload` v = `true`
                     )->a( n = `upload`            v = client->_event( `PASTE_FILE` )
@@ -2849,6 +2951,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         IF mv_confirm = `SAMPLE_OPEN`.
           sample_set( mv_sample ).
           view_display( ).
+        ELSEIF mv_confirm = `PASTE`.
+          form_paste( abap_true ).
         ELSE.
           form_new( ).
         ENDIF.
@@ -2958,6 +3062,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                          zabaputil_cl_util_pdf_context=>conv_decode_x_base64( substring_after( val = mv_upload
                                                                                                sub = `base64,` ) ) ).
           CLEAR mv_upload.
+          mv_paste_name = mv_upload_name.
           form_paste( ).
         ENDIF.
 
@@ -3011,10 +3116,12 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
       WHEN `PASTE`.
         CLEAR mv_paste.
+        CLEAR mv_paste_name.
         mv_popup = abap_true.
         popup_paste( ).
 
       WHEN `PASTE_OPEN`.
+        CLEAR mv_paste_name.
         form_paste( ).
 
       WHEN `DOWNLOAD`.
@@ -3459,6 +3566,15 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     IF ms_edit-radius <> ms_edit_sent-radius.
       <element>-radius = ms_edit-radius.
     ENDIF.
+    IF ms_edit-dash <> ms_edit_sent-dash.
+      <element>-dash = ms_edit-dash.
+    ENDIF.
+    IF ms_edit-leading <> ms_edit_sent-leading.
+      <element>-leading = ms_edit-leading.
+    ENDIF.
+    IF ms_edit-pages <> ms_edit_sent-pages.
+      <element>-pages = ms_edit-pages.
+    ENDIF.
     IF ms_edit-bookmark <> ms_edit_sent-bookmark.
       <element>-bookmark = ms_edit-bookmark.
     ENDIF.
@@ -3557,6 +3673,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
           lv_mime = `image/png`.
           IF xstrlen( <element>-image ) >= 2 AND <element>-image(2) = 'FFD8'.
             lv_mime = `image/jpeg`.
+          ELSEIF zabaputil_cl_util_pdf_svg=>is_svg( <element>-image ) = abap_true.
+            lv_mime = `image/svg+xml`.
           ENDIF.
           ls_row-image = |data:{ lv_mime };base64,{ zabaputil_cl_util_pdf_context=>conv_encode_x_base64( <element>-image ) }|.
         ENDIF.
@@ -3715,6 +3833,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     FIELD-SYMBOLS <block> LIKE LINE OF mt_element.
     FIELD-SYMBOLS <element> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     DATA lo_image TYPE REF TO zabaputil_cl_util_pdf_image.
+    DATA lo_svg TYPE REF TO zabaputil_cl_util_pdf_svg.
+    DATA lt_skipped TYPE string_table.
     DATA lx_image TYPE REF TO zabaputil_cx_util_pdf_error.
     DATA lt_unknown TYPE string_table.
     DATA lv_absolute LIKE ms_head-absolute.
@@ -3765,6 +3885,9 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ms_edit-angle = <element>-angle.
     ms_edit-opacity = <element>-opacity.
     ms_edit-radius = <element>-radius.
+    ms_edit-dash = <element>-dash.
+    ms_edit-leading = <element>-leading.
+    ms_edit-pages = to_upper( condense( <element>-pages ) ).
     ms_edit-bookmark = <element>-bookmark.
     ms_edit-symbology = <element>-symbology.
     IF ms_edit-symbology IS INITIAL.
@@ -3788,9 +3911,22 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       ms_edit-image_info = `No image yet: upload one, or name a field of the class that holds its bytes.`.
       IF <element>-image IS NOT INITIAL.
         TRY.
-            lo_image = NEW #( content = <element>-image resource = `Im1` ).
-            ms_edit-image_info = |{ lo_image->format( ) }, { lo_image->width( ) } x { lo_image->height( ) } pixels, | &&
-                                 |{ xstrlen( <element>-image ) } bytes in the form|.
+            IF zabaputil_cl_util_pdf_svg=>is_svg( <element>-image ) = abap_true.
+              " drawn as lines and fillings, sharp at every size
+              lo_svg = zabaputil_cl_util_pdf_svg=>create(
+                           zabaputil_cl_util_pdf_context=>conv_get_string_by_xstring( <element>-image ) ).
+              ms_edit-image_info = |SVG, { lo_svg->width( ) DECIMALS = 0 } x { lo_svg->height( ) DECIMALS = 0 }, | &&
+                                   |{ xstrlen( <element>-image ) } bytes in the form|.
+              lt_skipped = lo_svg->skipped( ).
+              IF lt_skipped IS NOT INITIAL.
+                ms_edit-image_info = |{ ms_edit-image_info } - not printed of it: { concat_lines_of( table = lt_skipped
+                                                                                                     sep   = `, ` ) }|.
+              ENDIF.
+            ELSE.
+              lo_image = NEW #( content = <element>-image resource = `Im1` ).
+              ms_edit-image_info = |{ lo_image->format( ) }, { lo_image->width( ) } x { lo_image->height( ) } pixels, | &&
+                                   |{ xstrlen( <element>-image ) } bytes in the form|.
+            ENDIF.
           CATCH zabaputil_cx_util_pdf_error INTO lx_image.
             ms_edit-image_info = lx_image->get_text( ).
         ENDTRY.
@@ -3832,6 +3968,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         " the height: what a text of an absolute form is drawn in, and pushes
         ms_show-height = lv_absolute.
         ms_show-rotate = lv_fixed.
+        ms_show-leading = lv_fixed.
       WHEN zabaputil_cl_util_pdf_form=>cs_type-barcode.
         " the size is that of the text below the bars
         ms_show-barcode = abap_true.
@@ -3876,6 +4013,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         ms_show-position = lv_fixed.
         ms_show-width = lv_fixed.
         ms_show-height = lv_fixed.
+        ms_show-dash = abap_true.
       WHEN zabaputil_cl_util_pdf_form=>cs_type-rect.
         ms_show-position = abap_true.
         ms_show-width = abap_true.
@@ -3883,9 +4021,13 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         ms_show-fill = abap_true.
         ms_show-rotate = abap_true.
         ms_show-radius = abap_true.
+        ms_show-dash = abap_true.
       WHEN zabaputil_cl_util_pdf_form=>cs_type-spacer.
         ms_show-height = abap_true.
     ENDCASE.
+
+    " what is on every page can be on some of them
+    ms_show-pages = xsdbool( ms_show-position = abap_true AND <element>-every_page = abap_true ).
 
     " what has a colour of its own - an image, a block and a space have none
     CASE <element>-type.
@@ -3917,7 +4059,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " the groups that have something to show
     ms_show-look = xsdbool( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true
                             OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true
-                            OR ms_show-rtl = abap_true ).
+                            OR ms_show-rtl = abap_true OR ms_show-dash = abap_true OR ms_show-leading = abap_true ).
     ms_show-place = xsdbool( ms_show-fixed = abap_true OR ms_show-position = abap_true OR ms_show-width = abap_true
                              OR ms_show-height = abap_true OR ms_show-rotate = abap_true ).
     ms_show-more = xsdbool( ms_show-condition = abap_true OR ms_show-block = abap_true OR ms_show-bookmark = abap_true ).
@@ -5051,6 +5193,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ls_new = zabaputil_cl_util_pdf_form=>new_form( ).
     ls_new-absolute = ms_head-absolute.
     CLEAR mt_import_note.
+    xdp_clear( ).
     form_set( ls_new ).
     view_display( ).
 
@@ -5067,6 +5210,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     lv_text = `The form on screen has changes. A new form takes its place - Undo brings it back while this session lasts.`.
     IF event = `SAMPLE_OPEN`.
       lv_text = `The form on screen has changes. The sample replaces it and its class, and Undo does not bring them back - Export first if you want to keep them.`.
+    ELSEIF event = `PASTE`.
+      lv_text = `The form on screen has changes. What is imported replaces it and its class, and Undo does not bring them back - Export first if you want to keep them.`.
     ENDIF.
 
     popup = /z2ui5/cl_ui5_view_builder=>factory( ).
@@ -5293,6 +5438,11 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
           ls_problem-text = COND #( WHEN ls_unknown-name IS INITIAL
                                     THEN `No table to take the rows from`
                                     ELSE |{ to_upper( ls_unknown-name ) } is no table of the class| ).
+          " the source of an image is a field that holds its bytes
+          READ TABLE mt_element INDEX ls_unknown-element ASSIGNING <element>.
+          IF sy-subrc = 0 AND <element>-type = zabaputil_cl_util_pdf_form=>cs_type-image.
+            ls_problem-text = |{ to_upper( ls_unknown-name ) } is no field of the class that holds the bytes of an image|.
+          ENDIF.
         WHEN zabaputil_cl_util_pdf_form=>cs_part-column.
           ls_problem-text = |{ to_upper( ls_unknown-name ) } is no component of the rows|.
         WHEN zabaputil_cl_util_pdf_form=>cs_part-condition.
@@ -5319,6 +5469,18 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       IF <element>-block IS NOT INITIAL
           OR ( ms_head-absolute = abap_false AND <element>-fixed = abap_false
                AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-rect ).
+        CONTINUE.
+      ENDIF.
+      " what is turned stands around its corner: its width is not across
+      IF <element>-angle <> 0.
+        IF <element>-x < 0 OR <element>-y < 0 OR <element>-x > lv_width OR <element>-y > lv_height.
+          CLEAR ls_problem.
+          ls_problem-element = sy-tabix.
+          ls_problem-text = |Stands outside the page of { lv_width } x { lv_height } mm|.
+          ls_problem-info = <element>-name.
+          ls_problem-icon = `sap-icon://resize`.
+          INSERT ls_problem INTO TABLE mt_problem.
+        ENDIF.
         CONTINUE.
       ENDIF.
       IF <element>-x < 0 OR <element>-y < 0 OR <element>-x + <element>-w > lv_width
@@ -5665,22 +5827,71 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
   METHOD form_paste.
     DATA lx_paste TYPE REF TO zabaputil_cx_util_pdf_error.
+    DATA lv_kind TYPE string.
+    DATA lv_xdp TYPE string.
+    DATA lv_text TYPE string.
+    DATA lv_changed TYPE abap_bool.
 
-    " the layout of an Adobe form: the template of the XML Forms
-    " Architecture, which names its namespace
-    IF mv_paste CS `<template` AND mv_paste CS `xfa-template`.
-      IF form_xdp( mv_paste ) = abap_false.
+    " a form with changes is not replaced without a word
+    lv_changed = xsdbool( confirmed = abap_false AND mt_undo IS NOT INITIAL AND mt_element IS NOT INITIAL ).
+
+    " an Adobe form: its layout is the template of the XML Forms
+    " Architecture, which names its namespace; its context and its
+    " interface are the two files abapGit writes beside it
+    lv_kind = paste_kind( mv_paste ).
+    IF lv_kind = `CONTEXT` OR lv_kind = `INTERFACE`.
+      IF mv_xdp IS INITIAL.
+        " kept for the layout that comes after it, and the dialog stays
+        IF lv_kind = `CONTEXT`.
+          mv_xdp_context = mv_paste.
+          lv_text = `The context is kept`.
+        ELSE.
+          mv_xdp_interface = mv_paste.
+          lv_text = `The interface is kept`.
+        ENDIF.
+        CLEAR mv_paste.
+        popup_paste( ).
+        client->message_toast_display( |{ lv_text } - the layout of the form (its XDP file) is made with the types they give| ).
         RETURN.
+      ENDIF.
+      lv_xdp = mv_xdp.
+    ELSEIF lv_kind = `XDP`.
+      lv_xdp = mv_paste.
+    ENDIF.
+
+    IF lv_kind IS NOT INITIAL.
+      IF lv_changed = abap_true.
+        popup_confirm( `PASTE` ).
+        RETURN.
+      ENDIF.
+      CASE lv_kind.
+        WHEN `CONTEXT`.
+          mv_xdp_context = mv_paste.
+        WHEN `INTERFACE`.
+          mv_xdp_interface = mv_paste.
+        WHEN OTHERS.
+          mv_xdp_name = mv_paste_name.
+      ENDCASE.
+      IF form_xdp( lv_xdp ) = abap_false.
+        RETURN.
+      ENDIF.
+      " the layout is kept for a context or an interface that comes after
+      " it - unless it is more than a roundtrip should carry
+      CLEAR mv_xdp.
+      IF strlen( lv_xdp ) <= c_undo_bytes.
+        mv_xdp = lv_xdp.
       ENDIF.
       client->popup_destroy( ).
       mv_popup = abap_false.
       view_display( ).
-      IF mt_import_note IS INITIAL.
-        client->message_toast_display( |The Adobe form is a form of { lines( mt_element ) } elements| ).
-      ELSE.
-        client->message_toast_display( |The Adobe form is a form of { lines( mt_element ) } elements - | &&
-                                       |Check lists what was left out ({ lines( mt_import_note ) })| ).
+      lv_text = |The Adobe form is a form of { lines( mt_element ) } elements|.
+      IF mv_xdp_typed = abap_true.
+        lv_text = |{ lv_text }, its class with the types of the interface|.
       ENDIF.
+      IF mt_import_note IS NOT INITIAL.
+        lv_text = |{ lv_text } - Check lists what was left out ({ lines( mt_import_note ) })|.
+      ENDIF.
+      client->message_toast_display( lv_text ).
       RETURN.
     ENDIF.
 
@@ -5691,10 +5902,84 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                                      type = `error` ).
         RETURN.
     ENDTRY.
+    IF lv_changed = abap_true.
+      popup_confirm( `PASTE` ).
+      RETURN.
+    ENDIF.
     client->popup_destroy( ).
     mv_popup = abap_false.
     form_source( mv_paste ).
+    xdp_clear( ).
     view_display( ).
+
+  ENDMETHOD.
+
+  METHOD paste_kind.
+
+    IF val CS `<template` AND val CS `xfa-template`.
+      result = `XDP`.
+    ELSEIF val CS `LCL_OBJECT_SFPI`.
+      result = `INTERFACE`.
+    ELSEIF val CS `LCL_OBJECT_SFPF`.
+      result = `CONTEXT`.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD class_of_name.
+
+    DATA lv_name TYPE string.
+    DATA lv_char TYPE string.
+    DATA lv_rest TYPE string.
+    DATA lv_first TYPE string.
+    DATA lv_offset TYPE i.
+
+    " the file without its folders and without what follows the first
+    " point: C:\forms\zsd_invoice.sfpf.xdp is ZSD_INVOICE
+    lv_name = to_upper( val ).
+    WHILE lv_name CA `/\`.
+      lv_offset = sy-fdpos + 1.
+      lv_name = substring( val = lv_name
+                           off = lv_offset ).
+    ENDWHILE.
+    IF lv_name CA `.`.
+      lv_name = substring( val = lv_name
+                           len = sy-fdpos ).
+    ENDIF.
+    DO strlen( lv_name ) TIMES.
+      lv_offset = sy-index - 1.
+      lv_char = substring( val = lv_name
+                           off = lv_offset
+                           len = 1 ).
+      IF lv_char CO `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_`.
+        lv_rest = lv_rest && lv_char.
+      ELSE.
+        lv_rest = lv_rest && `_`.
+      ENDIF.
+    ENDDO.
+
+    " the names the form builder gives a template say nothing
+    IF lv_rest IS INITIAL OR lv_rest = `FORM1` OR lv_rest = `DATA` OR lv_rest = `TOPMOSTSUBFORM`
+        OR lv_rest = `FORM` OR lv_rest CO `_`.
+      RETURN.
+    ENDIF.
+
+    " in the namespace of the form, or in Z
+    lv_first = `Z`.
+    IF strlen( lv_rest ) > 1 AND ( lv_rest(1) = `Z` OR lv_rest(1) = `Y` ).
+      lv_first = lv_rest(1).
+      lv_rest = substring( val = lv_rest
+                           off = 1 ).
+    ENDIF.
+    WHILE strlen( lv_rest ) > 1 AND lv_rest(1) = `_`.
+      lv_rest = substring( val = lv_rest
+                           off = 1 ).
+    ENDWHILE.
+    result = |{ lv_first }CL_{ lv_rest }|.
+    IF strlen( result ) > 30.
+      result = substring( val = result
+                          len = 30 ).
+    ENDIF.
 
   ENDMETHOD.
 
@@ -5727,25 +6012,64 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA ls_result TYPE zabaputil_cl_util_pdf_xdp=>ty_s_result.
     DATA lx_error TYPE REF TO cx_root.
     DATA lv_source TYPE string.
+    DATA lv_name TYPE string.
+    DATA lv_types TYPE string.
+    DATA lv_errors TYPE i.
+    DATA ls_type LIKE LINE OF ls_result-t_type.
+    DATA ls_check LIKE LINE OF mt_check.
 
     " a file that only looks like a template must not end the editor
     TRY.
-        ls_result = zabaputil_cl_util_pdf_xdp=>convert( val ).
+        ls_result = zabaputil_cl_util_pdf_xdp=>convert( val       = val
+                                                         context   = mv_xdp_context
+                                                         interface = mv_xdp_interface ).
       CATCH cx_root INTO lx_error.
         client->message_box_display( text = lx_error
                                      type = `error` ).
         RETURN.
     ENDTRY.
 
+    " the class is named after the form: after its file, or after the
+    " template when that has a name of its own
+    lv_name = class_of_name( mv_xdp_name ).
+    IF lv_name IS INITIAL.
+      lv_name = class_of_name( ls_result-form-name ).
+    ENDIF.
+
     " a template comes without a class: the one Export writes for a form
-    " that has none - an attribute for every field the template binds - is
-    " the model from now on
+    " that has none - an attribute for every field the template binds, with
+    " the type the interface gives it - is the model from now on
     CLEAR mv_definition.
     CLEAR mv_implementation.
     form_take( ls_result-form ).
-    lv_source = code( ).
+    lv_source = code( name  = lv_name
+                      types = ls_result-t_type ).
     IF form_source( lv_source ) = abap_false.
       RETURN.
+    ENDIF.
+    refresh( ).
+    mv_xdp_typed = xsdbool( ls_result-t_type IS NOT INITIAL ).
+
+    " a type this system does not have declares nothing the form could
+    " name: then the class declares texts, as without an interface
+    LOOP AT mt_check INTO ls_check WHERE type = `Error`.
+      lv_errors = lv_errors + 1.
+    ENDLOOP.
+    IF ls_result-t_type IS NOT INITIAL AND ( mt_unknown IS NOT INITIAL OR lv_errors > 0 ).
+      LOOP AT ls_result-t_type INTO ls_type.
+        lv_types = |{ lv_types }, { to_upper( ls_type-name ) } TYPE { ls_type-type }|.
+      ENDLOOP.
+      lv_types = substring( val = lv_types
+                            off = 2 ).
+      INSERT |The types of the interface are not all known here ({ lv_types }) - the class declares texts for what the form names|
+             INTO TABLE ls_result-t_note.
+      mv_xdp_typed = abap_false.
+      CLEAR mv_definition.
+      CLEAR mv_implementation.
+      lv_source = code( name = lv_name ).
+      IF form_source( lv_source ) = abap_false.
+        RETURN.
+      ENDIF.
     ENDIF.
     mt_import_note = ls_result-t_note.
     refresh( ).
@@ -5810,7 +6134,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ms_draft-type = cs_draft-type.
     ms_draft-prefix = cs_draft-prefix.
     ms_draft-key = cs_draft-key.
-    ms_draft-value = code( ).
+    ms_draft-value = draft_text( ).
     client->follow_up_action( val   = /z2ui5/if_client=>cs_event-store_data
                               t_arg = VALUE string_table( ( |${ client->_bind( ms_draft ) }| ) ) ).
 
@@ -5818,16 +6142,65 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
   METHOD draft_restore.
 
+    DATA lv_code TYPE string.
+    DATA lv_at TYPE i.
+    DATA lt_line TYPE string_table.
+    DATA lt_note TYPE string_table.
+    DATA lv_line TYPE string.
+
     " the draft is what the editor shows already, or nothing a form is made of
-    IF val IS INITIAL OR val = code( ).
+    IF val IS INITIAL OR val = draft_text( ).
       RETURN.
     ENDIF.
-    IF form_source( val ) = abap_false.
+
+    " behind the class: what an import left out, a line each
+    lv_code = val.
+    lv_at = find( val = val
+                  sub = |\n{ c_note }| ).
+    IF lv_at >= 0.
+      lv_code = substring( val = val
+                           len = lv_at ).
+      SPLIT substring( val = val
+                       off = lv_at + 1 ) AT |\n| INTO TABLE lt_line.
+      LOOP AT lt_line INTO lv_line.
+        IF strlen( lv_line ) > strlen( c_note ) AND substring( val = lv_line
+                                                               len = strlen( c_note ) ) = c_note.
+          INSERT substring( val = lv_line
+                            off = strlen( c_note ) ) INTO TABLE lt_note.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    IF form_source( lv_code ) = abap_false.
       RETURN.
     ENDIF.
+    xdp_clear( ).
+    mt_import_note = lt_note.
+    problems( ).
     ms_draft-value = val.
     client->message_toast_display( `The form of your last session is back - Samples and New start another one` ).
     view_display( ).
+
+  ENDMETHOD.
+
+  METHOD draft_text.
+
+    DATA lv_note TYPE string.
+
+    result = code( ).
+    LOOP AT mt_import_note INTO lv_note.
+      result = |{ result }\n{ c_note }{ lv_note }|.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD xdp_clear.
+
+    CLEAR mv_xdp.
+    CLEAR mv_xdp_context.
+    CLEAR mv_xdp_interface.
+    CLEAR mv_xdp_name.
+    CLEAR mv_xdp_typed.
 
   ENDMETHOD.
 
@@ -5881,7 +6254,10 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     FIELD-SYMBOLS <element> TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
     DATA lv_bytes TYPE xstring.
     DATA lo_image TYPE REF TO zabaputil_cl_util_pdf_image.
+    DATA lo_svg TYPE REF TO zabaputil_cl_util_pdf_svg.
     DATA lx_image TYPE REF TO zabaputil_cx_util_pdf_error.
+    DATA lv_wide TYPE f.
+    DATA lv_high TYPE f.
 
     IF mv_selected < 1 OR mv_selected > lines( mt_element ) OR mv_upload IS INITIAL.
       RETURN.
@@ -5896,8 +6272,17 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     lv_bytes = zabaputil_cl_util_pdf_context=>conv_decode_x_base64( substring_after( val = mv_upload
                                                                                   sub = `base64,` ) ).
     CLEAR mv_upload.
+    " a PNG or a JPEG file, or an SVG file - which is drawn, not embedded
     TRY.
-        lo_image = NEW #( content = lv_bytes resource = `Im1` ).
+        IF zabaputil_cl_util_pdf_svg=>is_svg( lv_bytes ) = abap_true.
+          lo_svg = zabaputil_cl_util_pdf_svg=>create( zabaputil_cl_util_pdf_context=>conv_get_string_by_xstring( lv_bytes ) ).
+          lv_wide = lo_svg->width( ).
+          lv_high = lo_svg->height( ).
+        ELSE.
+          lo_image = NEW #( content = lv_bytes resource = `Im1` ).
+          lv_wide = lo_image->width( ).
+          lv_high = lo_image->height( ).
+        ENDIF.
       CATCH zabaputil_cx_util_pdf_error INTO lx_image.
         client->message_box_display( text = |{ mv_upload_name }: { lx_image->get_text( ) }|
                                      type = `error` ).
@@ -5911,13 +6296,13 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
     " as large as a screen would show it, at most as wide as 60 mm, and as
     " high as its proportions make it
-    IF lo_image->width( ) > 0.
-      lv_mm = lo_image->width( ) * 254 / 960.
+    IF lv_wide > 0.
+      lv_mm = lv_wide * 254 / 960.
       IF lv_mm > 60.
         lv_mm = 60.
       ENDIF.
       <element>-w = lv_mm.
-      <element>-h = lv_mm * lo_image->height( ) / lo_image->width( ).
+      <element>-h = lv_mm * lv_high / lv_wide.
     ENDIF.
 
   ENDMETHOD.
@@ -6036,6 +6421,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA lv_text TYPE string.
     DATA lv_interface TYPE string.
     DATA lv_source LIKE mv_definition.
+    DATA lv_name TYPE string.
     ls_form = form( ).
     CLEAR ls_form-name.
     CLEAR ls_form-data_class.
@@ -6047,10 +6433,15 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
     " no class in the editor: one for the fields the form names
     IF zabaputil_cl_util_pdf_source=>class_name( mv_definition ) IS INITIAL.
-      result = zabaputil_cl_util_pdf_source=>class_of_form( name      = c_class
+      lv_name = name.
+      IF lv_name IS INITIAL.
+        lv_name = c_class.
+      ENDIF.
+      result = zabaputil_cl_util_pdf_source=>class_of_form( name      = lv_name
                                                    interface = lv_interface
                                                    form      = ls_form
-                                                   text      = lv_text ).
+                                                   text      = lv_text
+                                                   types     = types ).
       RETURN.
     ENDIF.
 
@@ -6105,6 +6496,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     mv_definition = /z2ui5/cl_pdf_samples=>definition( id ).
     CLEAR mv_implementation.
     CLEAR mt_import_note.
+    xdp_clear( ).
     form_set( /z2ui5/cl_pdf_samples=>form( id ) ).
     undo_reset( ).
 

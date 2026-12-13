@@ -50,6 +50,21 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS adobe_form_as_a_file      FOR TESTING RAISING cx_static_check.
     METHODS adobe_form_of_its_own_size FOR TESTING RAISING cx_static_check.
     METHODS adobe_form_that_is_broken FOR TESTING RAISING cx_static_check.
+    METHODS dash_leading_and_pages    FOR TESTING RAISING cx_static_check.
+    METHODS adobe_form_names_its_class FOR TESTING RAISING cx_static_check.
+    METHODS adobe_form_asks_first     FOR TESTING RAISING cx_static_check.
+    METHODS adobe_form_notes_in_draft FOR TESTING RAISING cx_static_check.
+    METHODS adobe_form_with_its_types FOR TESTING RAISING cx_static_check.
+    METHODS adobe_form_types_unknown  FOR TESTING RAISING cx_static_check.
+    "! The interface of an Adobe form, as abapGit writes it (.sfpi.xml)
+    "! @parameter name | the parameter
+    "! @parameter type | its type
+    METHODS an_interface
+      IMPORTING
+        name          TYPE string
+        type          TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
     METHODS data_class_offers_fields  FOR TESTING RAISING cx_static_check.
     METHODS data_class_fills_preview  FOR TESTING RAISING cx_static_check.
     METHODS data_class_that_is_none   FOR TESTING RAISING cx_static_check.
@@ -69,6 +84,8 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS barcode_and_image         FOR TESTING RAISING cx_static_check.
     METHODS image_upload              FOR TESTING RAISING cx_static_check.
     METHODS image_upload_refused      FOR TESTING RAISING cx_static_check.
+    METHODS image_upload_svg          FOR TESTING RAISING cx_static_check.
+    METHODS check_of_turned_and_image FOR TESTING RAISING cx_static_check.
     METHODS unknown_placeholder       FOR TESTING RAISING cx_static_check.
     METHODS flow_to_canvas_places     FOR TESTING RAISING cx_static_check.
     METHODS definition_is_checked     FOR TESTING RAISING cx_static_check.
@@ -2318,6 +2335,224 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `ZCL_DELIVERY_NOTE` act = form( )-data_class ).
   ENDMETHOD.
 
+  METHOD an_interface.
+    result = `<?xml version="1.0" encoding="utf-8"?>` &&
+             `<abapGit version="v1.0.0" serializer="LCL_OBJECT_SFPI" serializer_version="v1.0.0">` &&
+             `<asx:abap version="1.0" xmlns:asx="http://www.sap.com/abapxml"><asx:values/>` &&
+             `<asx:heap xmlns:cls="http://www.sap.com/abapxml/classes/global">` &&
+             `<cls:CL_FP_PARAMETERS id="o4"><CL_FP_PARAMETERS classVersion="1"><IMPORT_PARAMETERS>` &&
+             |<SFPIOPAR><NAME>{ name }</NAME><TYPING>TYPE</TYPING><TYPENAME>{ type }</TYPENAME><OPTIONAL/></SFPIOPAR>| &&
+             `</IMPORT_PARAMETERS></CL_FP_PARAMETERS></cls:CL_FP_PARAMETERS>` &&
+             `</asx:heap></asx:abap></abapGit>`.
+  ENDMETHOD.
+
+  METHOD dash_leading_and_pages.
+    DATA lv_index TYPE i.
+    DATA ls_element TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    " a text at a place has a line distance, and what is on every page
+    " can be on some of them
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/LEADING` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/DASH` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/PAGES` ) ).
+    mo_test->set_model( path = `/MS_EDIT/LEADING`
+                        val  = `1.5` ).
+    mo_test->set_model( path = `/MS_EDIT/EVERY_PAGE`
+                        val  = abap_true ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/PAGES` ) ).
+    mo_test->set_model( path = `/MS_EDIT/PAGES`
+                        val  = `LAST` ).
+    mo_test->event( `APPLY` ).
+    ls_form = form( ).
+    ls_element = ls_form-t_element[ 2 ].
+    cl_abap_unit_assert=>assert_equals( exp = `1.50` act = |{ ls_element-leading }| ).
+    cl_abap_unit_assert=>assert_equals( exp = `LAST` act = ls_element-pages ).
+    cl_abap_unit_assert=>assert_equals( exp = `LAST` act = mo_test->model( `/MS_EDIT/PAGES` ) ).
+
+    " a line can be dashed
+    mo_test->event( `ADD_LINE` ).
+    lv_index = lines( form( )-t_element ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/DASH` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/LEADING` ) ).
+    mo_test->set_model( path = `/MS_EDIT/DASH`
+                        val  = `2` ).
+    mo_test->event( `APPLY` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_index act = lines( ls_form-t_element ) ).
+    CLEAR lv_index.
+    LOOP AT ls_form-t_element INTO ls_element WHERE type = zabaputil_cl_util_pdf_form=>cs_type-line AND dash = 2.
+      lv_index = lv_index + 1.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lv_index ).
+  ENDMETHOD.
+
+  METHOD adobe_form_names_its_class.
+    DATA lv_file TYPE string.
+    " the class is named after the file of the layout, in its namespace
+    mo_test->event( `PASTE` ).
+    lv_file = `data:application/octet-stream;base64,` && zabaputil_cl_util_pdf_context=>conv_encode_x_base64(
+                  zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( an_adobe_form( ) ) ).
+    mo_test->set_model( path = `/MV_UPLOAD_NAME`
+                        val  = `C:\fakepath\zsd_invoice-2.sfpf.xdp` ).
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = lv_file ).
+    mo_test->event( `PASTE_FILE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_SD_INVOICE_2` act = form( )-data_class ).
+    cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_sd_invoice_2` act = mo_test->model( `/MV_TITLE` ) ).
+
+    " a name of another namespace goes into Z, and a long one is cut
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_UPLOAD_NAME`
+                        val  = `fp_delivery_note_of_the_warehouse.xdp` ).
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = lv_file ).
+    mo_test->event( `PASTE_FILE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_FP_DELIVERY_NOTE_OF_THE_WA` act = form( )-data_class ).
+
+    " what is pasted has no file: the name of the template says nothing
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_adobe_form( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_FORM` act = form( )-data_class ).
+  ENDMETHOD.
+
+  METHOD adobe_form_asks_first.
+    " a form with changes is not replaced without a word
+    mo_test->event( `ADD_TEXT` ).
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_adobe_form( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `Replace the form?` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 12 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_DELIVERY_NOTE` act = form( )-data_class ).
+    mo_test->event( `CONFIRM_OK` ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_FORM` act = form( )-data_class ).
+
+    " so is the source of a class - and what is no form is said before
+    " anything is asked
+    mo_test->event( `ADD_TEXT` ).
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = `no class at all` ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->popup_xml( ) CS `Replace the form?` ) ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = a_class( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `Replace the form?` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_FORM` act = form( )-data_class ).
+    mo_test->event( `CONFIRM_OK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_NOT_HERE` act = form( )-data_class ).
+  ENDMETHOD.
+
+  METHOD adobe_form_notes_in_draft.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
+    DATA lo_fresh TYPE REF TO /z2ui5/cl_ui5_test.
+    DATA lv_draft TYPE string.
+    " what the import left out is in the draft, a line behind the class
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_adobe_form( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( mo_test->app( ) ).
+    lv_draft = lo_app->ms_draft-value.
+    cl_abap_unit_assert=>assert_equals( exp = |{ lo_app->code( ) }\n" Adobe form: Calc: its script is not taken over|
+                                        act = lv_draft ).
+
+    " another session: the draft brings the form and what Check said of it
+    lo_fresh = /z2ui5/cl_ui5_test=>start( NEW /z2ui5/cl_pdf_editor( ) ).
+    lo_fresh->event( val   = `DRAFT`
+                     t_arg = VALUE string_table( ( lv_draft ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Check (1)` act = lo_fresh->model( `/MV_PROBLEM_TEXT` ) ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( lo_fresh->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Calc: its script is not taken over`
+                                        act = lo_app->mt_problem[ info = `Adobe form` ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( lo_app->form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( lo_fresh->messages( ) ) ).
+    " the same draft a second time is what is on screen already
+    lo_fresh->event( val   = `DRAFT`
+                     t_arg = VALUE string_table( ( lv_draft ) ) ).
+    cl_abap_unit_assert=>assert_initial( lo_fresh->messages( ) ).
+    " and the notes stay in the draft while the form is that form
+    lo_fresh->event( `ADD_TEXT` ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( lo_fresh->app( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->ms_draft-value CS `" Adobe form: Calc: its script is not taken over` ) ).
+    lo_fresh->event( val   = `SAMPLE`
+                     t_arg = VALUE string_table( ( /z2ui5/cl_pdf_samples=>cs_id-delivery ) ) ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( lo_fresh->app( ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lo_app->ms_draft-value CS `" Adobe form: ` ) ).
+  ENDMETHOD.
+
+  METHOD adobe_form_with_its_types.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
+    " the interface before the layout: it is kept, the dialog stays and
+    " the form on screen too
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_interface( name = `TOTAL`
+                                             type = `I` ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `xdp` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `` act = mo_test->model( `/MV_PASTE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( form( )-t_element ) ).
+
+    " the layout: the class declares what the interface has with its type
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_adobe_form( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mv_definition CS `DATA total TYPE i.` ) ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_pdf_source=>check( lo_app->mv_definition ) ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mv_unknown_all ).
+    cl_abap_unit_assert=>assert_equals( exp = `Check (1)` act = mo_test->model( `/MV_PROBLEM_TEXT` ) ).
+
+    " a class that is imported is another form: an interface after it
+    " waits for a layout again
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = a_class( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_interface( name = `TOTAL`
+                                             type = `I` ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_NOT_HERE` act = form( )-data_class ).
+  ENDMETHOD.
+
+  METHOD adobe_form_types_unknown.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
+    DATA lv_note TYPE i.
+    " the interface after the layout: the form is made again. A type no
+    " system has declares nothing the form could name - the class declares
+    " texts then, as without an interface, and Check says so
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_adobe_form( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_interface( name = `HEAD`
+                                             type = `ZZZ_PDF_NO_SUCH_TYPE` ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lo_app->mv_definition CS `zzz_pdf_no_such_type` ) ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mv_unknown_all ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `HEAD-NAME1`
+                                                            kind = zabaputil_cl_util_pdf_form=>cs_field_kind-value ) > 0 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Check (2)` act = mo_test->model( `/MV_PROBLEM_TEXT` ) ).
+    lv_note = line_index( lo_app->mt_problem[
+        text = `The types of the interface are not all known here (HEAD TYPE zzz_pdf_no_such_type) - the class declares texts for what the form names` ] ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_note > 0 ) ).
+  ENDMETHOD.
+
   METHOD a_class.
     result =
       |CLASS zcl_not_here DEFINITION PUBLIC FINAL CREATE PUBLIC.\n\n  PUBLIC SECTION.\n\n| &&
@@ -2448,6 +2683,8 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->set_model( path = `/MV_PASTE`
                         val  = lv_code ).
     mo_test->event( `PASTE_OPEN` ).
+    " the form on screen has changes: the import asks first
+    mo_test->event( `CONFIRM_OK` ).
     cl_abap_unit_assert=>assert_equals( exp = `PDF Form Editor: zcl_my_form` act = mo_test->model( `/MV_TITLE` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `ORDER_ID` kind = `VALUE` ) > 0 ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `CUSTOMER-NAME` kind = `VALUE` ) > 0 ) ).
@@ -2597,6 +2834,82 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( `IMAGE_CLEAR` ).
     ls_form = form( ).
     cl_abap_unit_assert=>assert_initial( ls_form-t_element[ 1 ]-image ).
+  ENDMETHOD.
+
+  METHOD image_upload_svg.
+    DATA lv_svg TYPE xstring.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_image TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    DATA lv_row TYPE i.
+    " an SVG file is an image as well: drawn as what it is, and the canvas
+    " is told its type
+    lv_svg = zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string(
+                 `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48"><rect width="96" height="48" fill="#f00"/>` &&
+                 `<rect width="9" height="9" fill="url(#g)"/></svg>` ).
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( /z2ui5/cl_pdf_samples=>cs_id-delivery_canvas ) ) ).
+    mo_test->event( `ADD_IMAGE` ).
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = |data:image/svg+xml;base64,{ zabaputil_cl_util_pdf_context=>conv_encode_x_base64( lv_svg ) }| ).
+    mo_test->set_model( path = `/MV_UPLOAD_NAME`
+                        val  = `logo.svg` ).
+    mo_test->event( `IMAGE_UPLOAD` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_true( ls_form-absolute ).
+    LOOP AT ls_form-t_element INTO ls_image WHERE name = `logo.svg`.
+      lv_row = sy-tabix.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals( exp = lv_svg act = ls_image-image ).
+    " 96 units at 96 per inch, as high as its proportions make it
+    cl_abap_unit_assert=>assert_equals( exp = `25.40` act = |{ ls_image-w }| ).
+    cl_abap_unit_assert=>assert_equals( exp = `12.70` act = |{ ls_image-h }| ).
+    cl_abap_unit_assert=>assert_equals( exp = `SVG, 96 x 48, 154 bytes in the form - not printed of it: gradient`
+                                        act = mo_test->model( `/MS_EDIT/IMAGE_INFO` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( |/MT_DESIGN/{ lv_row - 1 }/IMAGE| ) CS `data:image/svg+xml;base64,PHN2Zy` ) ).
+    " and it prints
+    mo_test->set_model( path = `/MV_VIEW`
+                        val  = `PDF` ).
+    mo_test->event( `VIEW` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_PREVIEW` ) CS `src="data:application/pdf;base64,JVBERi0x` ) ).
+  ENDMETHOD.
+
+  METHOD check_of_turned_and_image.
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
+    " a ticket of 80 x 62 mm: a text turned by 90 degrees runs up the page
+    " from its corner - its width is not across, and Check does not say it
+    " stands outside. An image whose bytes are in a structure of the data
+    " is declared with the class the import writes
+    mo_test->event( `PASTE` ).
+    mo_test->set_model(
+        path = `/MV_PASTE`
+        val  = `<template xmlns="http://www.xfa.org/schema/xfa-template/3.3/"><subform name="form1" layout="tb">` &&
+               `<pageSet><pageArea name="Page1"><contentArea x="0mm" y="0mm" w="80mm" h="62mm"/>` &&
+               `<medium short="62mm" long="80mm" orientation="landscape"/></pageArea></pageSet>` &&
+               `<subform name="Body" w="80mm" h="62mm">` &&
+               `<draw name="Up" x="70mm" y="50mm" w="40mm" h="5mm" rotate="90"><value><text>Admit one</text></value></draw>` &&
+               `<draw name="Wide" x="50mm" y="10mm" w="40mm" h="5mm"><value><text>Too wide</text></value></draw>` &&
+               `<field name="Logo" x="5mm" y="5mm" w="20mm" h="10mm"><ui><imageEdit/></ui>` &&
+               `<bind match="dataRef" ref="$.TICKET.MOVIE.LOGO"/></field>` &&
+               `</subform></subform></template>` ).
+    mo_test->event( `PASTE_OPEN` ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `80x62` act = form( )-format ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lo_app->mt_problem[ info = `Up` ] ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_app->mt_problem[ text = `Stands outside the page of 80.00 x 62.00 mm`
+                                                                                info = `Wide` ] ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mv_definition CS `logo TYPE xstring` ) ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mv_unknown_all ).
+
+    " without the field, Check names the image as what it is
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = lo_app->mv_definition
+                                        sub  = `logo TYPE xstring`
+                                        with = `logo_gone TYPE xstring` ) ).
+    mo_test->event( `MODEL` ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_app->mt_problem[
+        text = `TICKET-MOVIE-LOGO is no field of the class that holds the bytes of an image` ] ) ) ).
   ENDMETHOD.
 
   METHOD image_upload_refused.
