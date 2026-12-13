@@ -39,6 +39,17 @@ CLASS ltcl_editor DEFINITION FINAL
         VALUE(result) TYPE string.
     METHODS paste_opens_a_form        FOR TESTING RAISING cx_static_check.
     METHODS paste_that_is_no_form     FOR TESTING RAISING cx_static_check.
+    "! The layout of an Adobe form, as the form builder writes an XDP file
+    "! @parameter page | the medium and the content area; A4 without it
+    METHODS an_adobe_form
+      IMPORTING
+        page          TYPE string OPTIONAL
+      RETURNING
+        VALUE(result) TYPE string.
+    METHODS adobe_form_is_a_form      FOR TESTING RAISING cx_static_check.
+    METHODS adobe_form_as_a_file      FOR TESTING RAISING cx_static_check.
+    METHODS adobe_form_of_its_own_size FOR TESTING RAISING cx_static_check.
+    METHODS adobe_form_that_is_broken FOR TESTING RAISING cx_static_check.
     METHODS data_class_offers_fields  FOR TESTING RAISING cx_static_check.
     METHODS data_class_fills_preview  FOR TESTING RAISING cx_static_check.
     METHODS data_class_that_is_none   FOR TESTING RAISING cx_static_check.
@@ -2178,6 +2189,133 @@ CLASS ltcl_editor IMPLEMENTATION.
     " what was on screen is still there
     ls_form = form( ).
     cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( ls_form-t_element ) ).
+  ENDMETHOD.
+
+  METHOD an_adobe_form.
+    DATA lv_page TYPE string.
+    lv_page = page.
+    IF lv_page IS INITIAL.
+      lv_page = `<contentArea x="20mm" y="30mm" w="170mm" h="237mm"/><medium stock="a4" short="210mm" long="297mm"/>`.
+    ENDIF.
+    result =
+      `<?xml version="1.0" encoding="UTF-8"?><xdp:xdp xmlns:xdp="http://ns.adobe.com/xdp/">` &&
+      `<template xmlns="http://www.xfa.org/schema/xfa-template/3.3/"><subform name="form1" layout="tb">` &&
+      `<pageSet><pageArea name="Page1" id="Page1">` && lv_page && `</pageArea></pageSet>` &&
+      `<subform name="Body" layout="tb" w="170mm">` &&
+      `<field name="NAME" w="90mm" h="8mm"><ui><textEdit/></ui><caption reserve="30mm"><value><text>Name</text></value>` &&
+      `</caption><bind match="dataRef" ref="$.HEAD.NAME1"/></field>` &&
+      `<field name="Calc" w="50mm" h="6mm"><ui><textEdit/></ui><bind match="dataRef" ref="$.TOTAL"/>` &&
+      `<event activity="initialize"><script contentType="application/x-javascript">this.rawValue = 1;</script></event>` &&
+      `</field>` &&
+      `<subform name="Items" layout="table" columnWidths="30mm 140mm">` &&
+      `<subform name="Head" layout="row"><draw name="H1" h="7mm"><value><text>Pos</text></value></draw>` &&
+      `<draw name="H2" h="7mm"><value><text>Text</text></value></draw></subform>` &&
+      `<subform name="DATA" layout="row"><occur min="0" max="-1"/><bind match="dataRef" ref="$.T_ITEMS.DATA[*]"/>` &&
+      `<field name="POSNR" h="7mm"><ui><textEdit/></ui><bind match="dataRef" ref="$.POSNR"/></field>` &&
+      `<field name="ARKTX" h="7mm"><ui><textEdit/></ui><bind match="dataRef" ref="$.ARKTX"/></field>` &&
+      `</subform></subform>` &&
+      `<draw name="Far" x="0mm" y="0mm" w="150mm" h="6mm"><value><text>Thank you</text></value></draw>` &&
+      `</subform></subform></template></xdp:xdp>`.
+  ENDMETHOD.
+
+  METHOD adobe_form_is_a_form.
+    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lv_note TYPE i.
+    DATA lv_calc TYPE i.
+    mo_test->event( `PASTE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->popup_xml( ) CS `xdp` ) ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_adobe_form( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+
+    " the layout as an absolute form on the canvas: caption, value, the
+    " field with the script, the table and the text below it
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_true( ls_form-absolute ).
+    cl_abap_unit_assert=>assert_equals( exp = `A4` act = ls_form-format ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( ls_form-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `{HEAD-NAME1}` act = ls_form-t_element[ 2 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `T_ITEMS` act = ls_form-t_element[ 4 ]-source ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `<z2ui5_cci:PdfDesigner` ) ).
+
+    " a template has no class: one for what it binds is the model
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_FORM` act = ls_form-data_class ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_pdf_source=>check( lo_app->mv_definition ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `HEAD-NAME1`
+                                                            kind = zabaputil_cl_util_pdf_form=>cs_field_kind-value ) > 0 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( field_index( path = `T_ITEMS`
+                                                            kind = zabaputil_cl_util_pdf_form=>cs_field_kind-table ) > 0 ) ).
+    " and the form names nothing that class does not declare
+    cl_abap_unit_assert=>assert_initial( lo_app->mv_unknown_all ).
+
+    " what the form has no counterpart for is a row of Check, and leads to
+    " the element it is about
+    cl_abap_unit_assert=>assert_equals( exp = `Check (1)` act = mo_test->model( `/MV_PROBLEM_TEXT` ) ).
+    lv_note = line_index( lo_app->mt_problem[ info = `Adobe form` ] ).
+    cl_abap_unit_assert=>assert_equals( exp = `Calc: its script is not taken over` act = lo_app->mt_problem[ lv_note ]-text ).
+    lv_calc = line_index( ls_form-t_element[ name = `Calc` ] ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_calc act = lo_app->mt_problem[ lv_note ]-element ).
+    mo_test->event( `CHECK` ).
+    mo_test->event( val   = `CHECK_GO`
+                    t_arg = VALUE string_table( ( |{ lv_note - 1 }| ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( |/MT_LIST/{ lv_calc - 1 }/SELECTED| ) ).
+
+    " it is printed as any other form
+    mo_test->set_model( path = `/MV_VIEW`
+                        val  = `PDF` ).
+    mo_test->event( `VIEW` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_PREVIEW` ) CS `src="data:application/pdf;base64,JVBERi0x` ) ).
+
+    " the notes are of that form: another one starts without them
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( z2ui5_cl_pdf_samples=>cs_id-delivery ) ) ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_problem ).
+  ENDMETHOD.
+
+  METHOD adobe_form_as_a_file.
+    DATA lv_file TYPE string.
+    " the XDP file itself, as transaction SFP downloads it
+    mo_test->event( `PASTE` ).
+    lv_file = `data:application/octet-stream;base64,` && zabaputil_cl_util_pdf_context=>conv_encode_x_base64(
+                  zabaputil_cl_util_pdf_context=>conv_get_xstring_by_string( an_adobe_form( ) ) ).
+    mo_test->set_model( path = `/MV_UPLOAD`
+                        val  = lv_file ).
+    mo_test->event( `PASTE_FILE` ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_FORM` act = form( )-data_class ).
+  ENDMETHOD.
+
+  METHOD adobe_form_of_its_own_size.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    " a label of 80 x 62 mm: no format of the select has that size
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = an_adobe_form( `<contentArea x="4mm" y="4mm" w="72mm" h="54mm"/>` &&
+                                              `<medium short="62mm" long="80mm" orientation="landscape"/>` ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_equals( exp = `80x62` act = form( )-format ).
+    " the select has an item for it, or it would put the form back onto A4
+    mo_test->event( `PANE_FORM` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `key="80x62"` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `80x62` act = mo_test->model( `/MS_HEAD/FORMAT` ) ).
+    " and Check measures with it: the text of 150 mm is wider than the label
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_app->mt_problem[ text = `Stands outside the page of 80.00 x 62.00 mm`
+                                                                                info = `Far` ] ) ) ).
+  ENDMETHOD.
+
+  METHOD adobe_form_that_is_broken.
+    " a template without a subform: said, and what was on screen stays
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = `<template xmlns="http://www.xfa.org/schema/xfa-template/3.3/"></template>` ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( mo_test->messages( ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 11 act = lines( form( )-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_DELIVERY_NOTE` act = form( )-data_class ).
   ENDMETHOD.
 
   METHOD a_class.
