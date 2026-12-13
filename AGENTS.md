@@ -108,7 +108,10 @@ are the control's type (`ty_s_design` is `z2ui5_cl_cci_pdf_designer=>ty_s_elemen
 
 `draft_store( )` puts the class as `Export` shows it into the local storage of the browser
 after every event that changes something (the frontend action `STORE_DATA`), and the control
-`z2ui5.cc.Storage` reads it back - **on the first view only**. A view drawn again would read
+`z2ui5.cc.Storage` reads it back - **on the first view only**. Behind the class the draft
+holds what an import of an Adobe form left out (`draft_text( )`: a line each that begins with
+`c_note`, `" Adobe form: `) - `draft_restore( )` takes those lines off again and hands them
+to `Check`, so they are there after a reload; `Export` never shows them. A view drawn again would read
 the storage before the draft the same event just stored has arrived, and the event `DRAFT`
 would put the form of the event before back. `draft_restore( )` opens a draft that is a form
 and differs from what is on screen.
@@ -193,18 +196,44 @@ browser and routes the page's requests into it.
   the definition and the implementation are cleared, and what `code( )` then writes - the
   class of `class_of_form` for the fields the form names - goes through `form_source( )` like
   any other import, so the model is a class with an attribute for everything the template
-  binds. What the template has and the form has not (`t_note`: scripts, page breaks, an SVG
-  image) is kept in `mt_import_note` - of the session, like the clipboard - and `problems( )`
-  lists a row per note (`Adobe form`), which leads to the element when the note begins with
-  its name; `New`, a sample and another import clear them. Any exception of the converter is
-  a message in the dialog (`CATCH cx_root`): a file that only looks like a template must not
-  end the editor.
+  binds. **The class is named after the form** (`class_of_name( )`): after the file that was
+  picked (`zsd_invoice.sfpf.xdp` is `ZCL_SD_INVOICE`, in the namespace Z or Y of the form, 30
+  characters), else after the template when its name says something, else `ZCL_MY_FORM`.
+  What the template has and the form has not (`t_note`: a script nobody translates, a font)
+  is kept in `mt_import_note` and `problems( )` lists a row per note (`Adobe form`), which
+  leads to the element when the note begins with its name; `New`, a sample and another
+  import clear them, the draft keeps them. Any exception of the converter is a message in
+  the dialog (`CATCH cx_root`): a file that only looks like a template must not end the
+  editor.
+- **The types of an Adobe form come from two more files**: its context and its interface as
+  abapGit writes them (`.sfpf.xml`, `.sfpi.xml` - `paste_kind( )` knows them by their
+  serializer). They are imported like the layout, one after the other in any order, and kept
+  for the session (`mv_xdp`, `mv_xdp_context`, `mv_xdp_interface`; the layout only up to
+  `c_undo_bytes`): one that comes before the layout is kept and the dialog stays, one that
+  comes after it makes the form again. `convert( )` then returns `t_type`, and the class
+  declares those attributes with their type (`code( types )`). **A type this system does not
+  have** would leave the form naming what the class does not declare: when `refresh( )` then
+  reports unknown fields or an error of the definition, the class is written again without
+  the types and a note says which they were. The static site has no dictionary - there a
+  type nobody knows is taken as it is written.
+- **An import asks before it replaces a form with changes** (`form_paste( confirmed )`,
+  `popup_confirm( `PASTE` )`, the same rule as `New` and a sample: steps in the history and
+  a form that is not empty). The source of a class is checked first - what is no form is
+  said, not asked about; an Adobe form is converted after the answer. A context or an
+  interface that only waits for its layout replaces nothing and asks nothing.
 - **A page of its own size** (`80x62`, width x height in mm - abap-pdf's format for a label or
   a ticket, what an imported template may bring): the select of the form pane gets an item for
   it while the form has one (`view_form_properties`) - without it the select would put the
-  form back onto its first item - and `page_size( )` reads it for `Check`. **The canvas does
-  not know it yet**: `PdfDesigner` draws a format it has no name for as A4, the elements at
-  their places; the printout is right. That is custom-controls' to change (`pageOf`).
+  form back onto its first item - and `page_size( )` reads it for `Check`; the canvas draws
+  the page in that size. `Check` does not measure a turned element across the page: it
+  stands around its corner.
+- **An image is a PNG, a JPEG or an SVG file** (`zabaputil_cl_util_pdf_svg=>is_svg( )`): an
+  SVG is drawn by abap-pdf as lines and fillings, the canvas gets it as
+  `data:image/svg+xml`, and the properties say what of it is not printed (`skipped( )`).
+- **What only some elements have**: `dash` of a line and a box, `leading` (the line distance)
+  of a text at a place, `pages` of what is on every page (all, `FIRST`, `FOLLOWING`, `LAST`) -
+  properties of the pane like the others (`ms_show-dash`, `-leading`, `-pages`); the canvas
+  does not draw them, the printout does.
 - **The left pane is one of three** (`mv_tab`: `CLASS`, `ELEMENTS`, `FIELDS`), built by
   `view_display` - not an `IconTabBar`, whose header laid itself over the other panes of the
   splitter. A list that is not on screen is not in the model: a test that reads `/MT_LIST` or
