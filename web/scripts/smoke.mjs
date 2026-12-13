@@ -6,7 +6,9 @@
  * canvas of a drawn sample takes a drag, Export shows the whole class and a
  * call, a pallet label has its barcodes and its logo on the canvas, a file
  * picked for an image goes into the form, an imported class comes back out
- * with its form - and is there again after a reload.
+ * with its form - and is there again after a reload - and the layout of an
+ * Adobe form (XDP) comes in as a form on the canvas, with a class named
+ * after its file and with what Check says of it kept over a reload.
  *
  *   node scripts/smoke.mjs
  *
@@ -267,6 +269,9 @@ try {
   await page.fill(".sapMDialog textarea", imported);
   await page.keyboard.press("Tab");
   await page.click('.sapMDialog button:has-text("Import")');
+  // the form on screen has changes: the import asks first
+  await page.waitForTimeout(1500);
+  await replace();
   await page.waitForSelector("text=PDF Form Editor: zcl_smoke", {timeout: 30000});
   await tab("Elements");
   await add("Text");
@@ -284,6 +289,65 @@ try {
   await page.reload({waitUntil: "load"});
   await page.waitForSelector("text=PDF Form Editor: zcl_smoke", {timeout: 120000})
     .catch(() => problems.push("the form of the last session did not come back after a reload"));
+
+  // the layout of an Adobe form, picked as a file: a form on the canvas,
+  // its class named after the file, a script that hides what is empty as a
+  // condition, a check box as a box, and the script nobody translates as a
+  // row of Check - which a reload keeps
+  const xdp = [
+    '<?xml version="1.0" encoding="UTF-8"?><xdp:xdp xmlns:xdp="http://ns.adobe.com/xdp/">',
+    '<template xmlns="http://www.xfa.org/schema/xfa-template/3.3/"><subform name="form1" layout="tb">',
+    '<pageSet><pageArea name="Page1" id="Page1"><contentArea x="20mm" y="30mm" w="170mm" h="237mm"/>',
+    '<medium stock="a4" short="210mm" long="297mm"/>',
+    '<field name="PageNo" x="150mm" y="280mm" w="40mm" h="6mm"><ui><textEdit/></ui><calculate>',
+    '<script contentType="application/x-javascript">this.rawValue = xfa.layout.page(this) + " / " + xfa.layout.pageCount();</script>',
+    '</calculate></field></pageArea></pageSet>',
+    '<subform name="Body" layout="tb" w="170mm">',
+    '<field name="NAME" w="90mm" h="8mm"><ui><textEdit><border><edge/></border></textEdit></ui>',
+    '<caption reserve="30mm"><value><text>Name</text></value></caption><bind match="dataRef" ref="$.HEAD.NAME1"/></field>',
+    '<field name="Note" w="90mm" h="8mm"><ui><textEdit/></ui><bind match="dataRef" ref="$.NOTE"/>',
+    '<event activity="initialize"><script contentType="application/x-javascript">',
+    'if (this.rawValue == null) { this.presence = "hidden"; }</script></event></field>',
+    '<field name="Paid" w="60mm" h="8mm"><ui><checkButton/></ui>',
+    '<caption placement="right" reserve="50mm"><value><text>Paid</text></value></caption>',
+    '<bind match="dataRef" ref="$.PAID"/></field>',
+    '<draw name="Cut" w="170mm" h="0mm"><value><line><edge stroke="dashed"/></line></value></draw>',
+    '<field name="Calc" w="50mm" h="6mm"><ui><textEdit/></ui><bind match="dataRef" ref="$.TOTAL"/>',
+    '<event activity="initialize"><script contentType="application/x-javascript">this.rawValue = 1;</script></event></field>',
+    '</subform></subform></template></xdp:xdp>',
+  ].join("");
+  await page.click('button:has-text("Import")');
+  await page.waitForSelector('.sapMDialog input[type="file"]', {state: "attached", timeout: 30000});
+  await page.setInputFiles('.sapMDialog input[type="file"]', {
+    name: "zsmoke_form.sfpf.xdp",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(xdp, "utf8"),
+  });
+  await page.waitForTimeout(1500);
+  await replace();
+  await page.waitForSelector("text=PDF Form Editor: zcl_smoke_form", {timeout: 60000})
+    .catch(() => problems.push("the Adobe form did not come in with a class named after its file"));
+  await page.waitForSelector('.selectable[title="NAME"]', {timeout: 60000})
+    .catch(() => problems.push("the imported Adobe form shows no field on the canvas"));
+  // the page number of the master page is on every page: shown, not edited
+  for (const name of ["Paid_box", "Cut"]) {
+    if (!(await page.locator(`.selectable[title="${name}"]`).count())) {
+      problems.push(`the imported Adobe form shows no ${name} on the canvas`);
+    }
+  }
+  await page.waitForSelector('button:has-text("Check (2)")', {timeout: 30000})
+    .catch(() => problems.push("Check does not list what the Adobe form has and the form has not: a script, and how its check box is checked"));
+  await tab("Class");
+  await page.waitForTimeout(800);
+  const adobe = (await source(false))[0] || "";
+  if (!adobe.startsWith("CLASS zcl_smoke_form DEFINITION") || !/DATA\s+note\s+TYPE string/.test(adobe)) {
+    problems.push("the class of the Adobe form does not declare what the template binds");
+  }
+  await page.reload({waitUntil: "load"});
+  await page.waitForSelector("text=PDF Form Editor: zcl_smoke_form", {timeout: 120000})
+    .catch(() => problems.push("the Adobe form did not come back after a reload"));
+  await page.waitForSelector('button:has-text("Check (2)")', {timeout: 30000})
+    .catch(() => problems.push("what Check said of the Adobe form did not come back after a reload"));
 } catch (error) {
   problems.push(error.message);
 } finally {
@@ -296,4 +360,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
-console.log("smoke: the editor boots, prints, reads its model from source, draws on the canvas, takes an image, exports a class and keeps it over a reload");
+console.log("smoke: the editor boots, prints, reads its model from source, draws on the canvas, takes an image, exports a class, keeps it over a reload and takes an Adobe form");

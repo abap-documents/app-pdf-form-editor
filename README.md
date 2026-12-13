@@ -39,7 +39,9 @@ complete one, and the sample of the editor is its form.
    implementation is kept aside, so that its other methods come back with the export.
    `Import` also reads **the layout of an Adobe form** (its XDP file, from transaction SFP or the
    Forms Service by Adobe): texts, fields, frames, images, barcodes and tables come in as a
-   form on the canvas, with a class for the fields the template binds. Scripts and what else a
+   form on the canvas, with a class for the fields the template binds, named after the file.
+   The context and the interface of the form as abapGit writes them (`.sfpf.xml`, `.sfpi.xml`),
+   imported the same way, give those fields their types. Scripts and what else a
    form has no counterpart for are listed by `Check` - a start for a form, not a copy.
 2. **Maintain the model** in the code editor: `DATA` and `TYPES` of the public section, with
    `BEGIN OF` and `TABLE OF`. A type the source does not declare itself is looked up in the
