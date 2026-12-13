@@ -37,6 +37,10 @@ complete one, and the sample of the editor is its form.
 1. **Start** from a sample, or `Import` the source of a class of your own - with its
    implementation or the definition alone. Its definition part goes into the code editor; an
    implementation is kept aside, so that its other methods come back with the export.
+   `Import` also reads **the layout of an Adobe form** (its XDP file, from transaction SFP or the
+   Forms Service by Adobe): texts, fields, frames, images, barcodes and tables come in as a
+   form on the canvas, with a class for the fields the template binds. Scripts and what else a
+   form has no counterpart for are listed by `Check` - a start for a form, not a copy.
 2. **Maintain the model** in the code editor: `DATA` and `TYPES` of the public section, with
    `BEGIN OF` and `TABLE OF`. A type the source does not declare itself is looked up in the
    dictionary of the system - a data element, a structure, a table type, with their fields; in

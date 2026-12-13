@@ -186,6 +186,25 @@ browser and routes the page's requests into it.
   and so the interface as the class names it, stays), or a new implementation - and `call( )`,
   the statements that print it. Without a class in the editor `class_of_form` makes one for
   the fields the form names.
+- **`Import` also takes the layout of an Adobe form** (its XDP file, pasted or as a file): a
+  text with the `template` of the XML Forms Architecture goes to `form_xdp( )`, which asks
+  abap-pdf's `zabaputil_cl_util_pdf_xdp=>convert( )` for the form - **the converter is
+  abap-pdf's, with its tests there; nothing of XDP is read here**. A template has no class:
+  the definition and the implementation are cleared, and what `code( )` then writes - the
+  class of `class_of_form` for the fields the form names - goes through `form_source( )` like
+  any other import, so the model is a class with an attribute for everything the template
+  binds. What the template has and the form has not (`t_note`: scripts, page breaks, an SVG
+  image) is kept in `mt_import_note` - of the session, like the clipboard - and `problems( )`
+  lists a row per note (`Adobe form`), which leads to the element when the note begins with
+  its name; `New`, a sample and another import clear them. Any exception of the converter is
+  a message in the dialog (`CATCH cx_root`): a file that only looks like a template must not
+  end the editor.
+- **A page of its own size** (`80x62`, width x height in mm - abap-pdf's format for a label or
+  a ticket, what an imported template may bring): the select of the form pane gets an item for
+  it while the form has one (`view_form_properties`) - without it the select would put the
+  form back onto its first item - and `page_size( )` reads it for `Check`. **The canvas does
+  not know it yet**: `PdfDesigner` draws a format it has no name for as A4, the elements at
+  their places; the printout is right. That is custom-controls' to change (`pageOf`).
 - **The left pane is one of three** (`mv_tab`: `CLASS`, `ELEMENTS`, `FIELDS`), built by
   `view_display` - not an `IconTabBar`, whose header laid itself over the other panes of the
   splitter. A list that is not on screen is not in the model: a test that reads `/MT_LIST` or
