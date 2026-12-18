@@ -9,9 +9,9 @@
  *                    and for the node-runtime package of the static site
  *   custom-controls  PdfDesigner, the canvas of an absolute form: its
  *                    classes, and the generated ones that serve it
- *   abap-pdf         the PDF classes zabaputil_cl_util_pdf* and their
+ *   abap-pdf         the PDF classes zabapdoc_cl_adoc_pdf* and their
  *                    copies of the context class and the exception
- *                    (abap-util/abap-pdf)
+ *                    (abap-documents/abap-pdf)
  *
  * Everything lands under .deps/ (ignored by git), a folder per commit, and
  * is made once. abaplint.jsonc follows main itself; bump the commits here
@@ -82,7 +82,7 @@ export function pdfClasses() {
     for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
       const file = path.join(from, entry.name);
       if (entry.isDirectory()) copy(file);
-      else if (/^zabaputil_.*\.(abap|xml)$/.test(entry.name) && !entry.name.endsWith(".testclasses.abap")) {
+      else if (/^zabapdoc_.*\.(abap|xml)$/.test(entry.name) && !entry.name.endsWith(".testclasses.abap")) {
         let text = fs.readFileSync(file, "utf8");
         if (entry.name.endsWith(".xml")) text = text.replace(/^[ \t]*<WITH_UNIT_TESTS>X<\/WITH_UNIT_TESTS>\r?\n/m, "");
         fs.writeFileSync(path.join(dir, entry.name), text);

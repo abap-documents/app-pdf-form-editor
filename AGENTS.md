@@ -38,12 +38,12 @@ named. The newer syntax (inline declarations, `VALUE #( )`, `NEW`, table express
 ## The PDF engine comes from abap-pdf
 
 This repository holds the editor and its samples, nothing else. **The PDF engine, the form and
-the barcodes are [abap-util/abap-pdf](https://github.com/abap-util/abap-pdf)'s**, installed next
-to this addon, and the editor names them directly: `zabaputil_cl_util_pdf*`,
-`zabaputil_if_util_pdf_data`, `zabaputil_if_util_pdf_font`. For the few system calls of its
+the barcodes are [abap-documents/abap-pdf](https://github.com/abap-documents/abap-pdf)'s**, installed next
+to this addon, and the editor names them directly: `zabapdoc_cl_adoc_pdf*`,
+`zabapdoc_if_adoc_pdf_data`, `zabapdoc_if_adoc_pdf_font`. For the few system calls of its
 own (`conv_encode_x_base64`, `conv_decode_x_base64`, `rtti_get_ref_type_name`) and for the
-exception it uses abap-pdf's copies too: `zabaputil_cl_util_pdf_context`,
-`zabaputil_cx_util_pdf_error`. The editor needs no other utility repository. (Until 2026-11
+exception it uses abap-pdf's copies too: `zabapdoc_cl_adoc_pdf_context`,
+`zabapdoc_cx_adoc_pdf_error`. The editor needs no other utility repository. (Until 2026-11
 the classes were copies here, then in ui-toolkit as `z2ui5_cl_utk_pdf*`.)
 
 1. **A fix to the engine belongs in abap-pdf**, with a test there, and this repository moves
@@ -167,7 +167,7 @@ browser and routes the page's requests into it.
   `sap.m.PDFViewer`: on UI5 1.154 its URL check refuses a data URI and the frame stays empty
   (measured in a browser against the transpiled backend).
 - **The sample data is made once per roundtrip, never kept**: `refresh` asks
-  `zabaputil_cl_util_pdf_source=>sample_data` for a structure of what the definition declares - no
+  `zabapdoc_cl_adoc_pdf_source=>sample_data` for a structure of what the definition declares - no
   instance of a class - `field_list` and `preview` both use it, and no reference to it is an
   attribute - the draft could not carry one.
 - **An object named in a text literal is a rename trap.** The sample form takes the name of the
@@ -179,8 +179,8 @@ browser and routes the page's requests into it.
 - **The definition of the class is the model, as source** (`mv_definition`, in a
   `sap.ui.codeeditor.CodeEditor`; taken over when the editor loses the focus, event `MODEL`).
   Everything is read from it on every roundtrip (`refresh`): the name of the class, the fields
-  (`zabaputil_cl_util_pdf_source=>fields`) and the data of the preview (`sample_data` - a structure made
-  with RTTI from the declarations and filled by `zabaputil_cl_util_pdf_form=>sample`). **The editor
+  (`zabapdoc_cl_adoc_pdf_source=>fields`) and the data of the preview (`sample_data` - a structure made
+  with RTTI from the declarations and filled by `zabapdoc_cl_adoc_pdf_form=>sample`). **The editor
   never creates a class**: there is no `Open`, no instance, nothing a typed name could start.
 - **`Import`** (event `PASTE`) takes the source of a class: its definition part becomes
   `mv_definition`, its implementation is kept in `mv_implementation`. **`Export`** (event
@@ -191,7 +191,7 @@ browser and routes the page's requests into it.
   the fields the form names.
 - **`Import` also takes the layout of an Adobe form** (its XDP file, pasted or as a file): a
   text with the `template` of the XML Forms Architecture goes to `form_xdp( )`, which asks
-  abap-pdf's `zabaputil_cl_util_pdf_xdp=>convert( )` for the form - **the converter is
+  abap-pdf's `zabapdoc_cl_adoc_pdf_xdp=>convert( )` for the form - **the converter is
   abap-pdf's, with its tests there; nothing of XDP is read here**. A template has no class:
   the definition and the implementation are cleared, and what `code( )` then writes - the
   class of `class_of_form` for the fields the form names - goes through `form_source( )` like
@@ -227,7 +227,7 @@ browser and routes the page's requests into it.
   form back onto its first item - and `page_size( )` reads it for `Check`; the canvas draws
   the page in that size. `Check` does not measure a turned element across the page: it
   stands around its corner.
-- **An image is a PNG, a JPEG or an SVG file** (`zabaputil_cl_util_pdf_svg=>is_svg( )`): an
+- **An image is a PNG, a JPEG or an SVG file** (`zabapdoc_cl_adoc_pdf_svg=>is_svg( )`): an
   SVG is drawn by abap-pdf as lines and fillings, the canvas gets it as
   `data:image/svg+xml`, and the properties say what of it is not printed (`skipped( )`).
 - **What only some elements have**: `dash` of a line and a box, `leading` (the line distance)
@@ -346,13 +346,13 @@ browser and routes the page's requests into it.
   does not compile before 7.40 - the downport to the branch `702` leaves it as it is.
   abaplint's `mix_returning` refuses it; a method that hands back more than one thing exports
   all of it (`type_of`).
-- **`zabaputil_cl_util_pdf_source` reads declarations, not ABAP.** It cuts the public section into
+- **`zabapdoc_cl_adoc_pdf_source` reads declarations, not ABAP.** It cuts the public section into
   statements (a period or a quotation mark inside a literal does not count, a chain is its
   parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. A type of the
   dictionary it looks up through the context; everything else - a type of another class,
   `INCLUDE TYPE` - is a value or is skipped. It is abap-pdf's: widen it there
-  (`zabaputil_cl_util_pdf_source`), with a test there, not with a parser.
-- **What a form names that its class does not declare** is `zabaputil_cl_util_pdf_form=>check( )` of
+  (`zabapdoc_cl_adoc_pdf_source`), with a test there, not with a parser.
+- **What a form names that its class does not declare** is `zabapdoc_cl_adoc_pdf_form=>check( )` of
   the form with the sample data of the definition (`refresh`, kept in `mt_unknown`): it knows
   conditions, blocks and the components of a row in a block as the printout does. The row and
   the properties of an element show its part of it, the message strip all of it.
@@ -363,7 +363,7 @@ browser and routes the page's requests into it.
 - **An HTML element** (`ADD_HTML`, abap-pdf's type `HTML`): its source is `ms_edit-text` in a
   text area of its own (`ms_show-html`), with a font, a size, a colour, an alignment and a
   direction; the fields of the class go into it as into a text. Its row of the list says what
-  it says (`html_info`: `zabaputil_cl_util_pdf_html=>plain_text`, the first line). **The canvas
+  it says (`html_info`: `zabapdoc_cl_adoc_pdf_html=>plain_text`, the first line). **The canvas
   has no HTML**: `design_load` hands it a `TEXT` row with that plain text, in the box of the
   element, and `design_store` takes the place and the size of such a row and never its type
   or its text - what is typed into it on the canvas is not the HTML. In an absolute form the
@@ -375,6 +375,6 @@ browser and routes the page's requests into it.
   custom-controls at the commit `.github/upstream.json` pins. abaplint reads custom-controls
   from `main` (and from `702` for the downport): a component added there has to be merged
   before the editor names it.
-- **The text of a form is written and read by `zabaputil_cl_util_pdf_form`, not here** - and there with
+- **The text of a form is written and read by `zabapdoc_cl_adoc_pdf_form`, not here** - and there with
   string handling of its own, because the identity transformation behaves differently on a
   system and in the transpiled runtime. The editor only wraps it into ABAP source.
