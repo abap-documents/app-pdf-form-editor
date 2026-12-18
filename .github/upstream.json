@@ -8,7 +8,7 @@
     "commit": "66818c05da93f747cc013984c72f690fec5e32cb"
   },
   "abap-pdf": {
-    "url": "https://github.com/abap-util/abap-pdf",
-    "commit": "10c6f7aadbdcd0bb51271c87720d769c290d650e"
+    "url": "https://github.com/abap-documents/abap-pdf",
+    "commit": "f759d2a5da5d991dc06522f063ae2de7c6318c90"
   }
 }

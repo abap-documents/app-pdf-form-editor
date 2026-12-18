@@ -11,7 +11,7 @@
  *
  *   1. copies ../src to ./src - the transpiler reads every folder relative
  *      to the project, and the project is this folder - the classes of
- *      custom-controls that serve PdfDesigner to ./src/cci, and the abap-util
+ *      custom-controls that serve PdfDesigner to ./src/cci, and the
  *      classes of abap-pdf the editor builds on (the PDF classes, their
  *      context class and exception) to ./src/pdf
  *   2. checks out the two libraries at the commits the package records,

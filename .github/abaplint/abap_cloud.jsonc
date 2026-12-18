@@ -23,9 +23,9 @@
       "files": "/src/0[0-2]/**/*.*"
     },
     {
-      // abap-util/abap-pdf: the PDF classes (zabaputil_cl_util_pdf*) and their
+      // abap-documents/abap-pdf: the PDF classes (zabapdoc_cl_adoc_pdf*) and their
       // copies of the context class and the exception
-      "url": "https://github.com/abap-util/abap-pdf",
+      "url": "https://github.com/abap-documents/abap-pdf",
       "branch": "main",
       "folder": "/abap-pdf",
       "files": "/src/**/*.*"
