@@ -85,7 +85,7 @@ CLASS /z2ui5/cl_pdf_samples DEFINITION
       IMPORTING
         id            TYPE clike
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
 
   PROTECTED SECTION.
 
@@ -101,58 +101,58 @@ CLASS /z2ui5/cl_pdf_samples DEFINITION
 
     CLASS-METHODS form_delivery
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_delivery_canvas
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_invoice
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_letter
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_certificate
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_quotation
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_order_confirmation
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_dunning
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_statement
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_payment_advice
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_pick_list
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_goods_receipt
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_pallet_label
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_bin_label
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_invoice_totals
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_shipping_label
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_packing_list
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     CLASS-METHODS form_letterhead
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+        VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     "! The paper a letter is printed on: a PDF of one page, made here
     CLASS-METHODS letterhead_paper
       RETURNING
@@ -243,12 +243,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD class_of.
 
-    DATA li_data TYPE REF TO zabaputil_if_util_pdf_data.
+    DATA li_data TYPE REF TO zabapdoc_if_adoc_pdf_data.
 
     " the name of the interface from a reference typed with it: in a renamed
     " installation it is the renamed interface
     DATA lv_interface TYPE string.
-    lv_interface = to_lower( zabaputil_cl_util_pdf_context=>rtti_get_ref_type_name( li_data ) ).
+    lv_interface = to_lower( zabapdoc_cl_adoc_pdf_context=>rtti_get_ref_type_name( li_data ) ).
     result = |CLASS { name } DEFINITION\n  PUBLIC\n  FINAL\n  CREATE PUBLIC.\n\n| &&
              |  PUBLIC SECTION.\n\n| &&
              |    INTERFACES { lv_interface }.\n\n| &&
@@ -758,7 +758,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_delivery.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     " the logo and the sender of every page stand in the top margin: on a
     " second page the flow, or a table that goes on, begins below them
     result-margin_top = 32.
@@ -767,7 +767,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     result-footer = `Page {page} of {pages}`.
 
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Address window`
           fixed = abap_true
           x = 20
@@ -775,7 +775,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 85
           h = 40
           color = `BBBBBB` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           fixed = abap_true
           x = 24
@@ -785,7 +785,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender`
           fixed = abap_true
           every_page = abap_true
@@ -797,24 +797,24 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `R`
           color = `003366`
           text = `ACME Corporation` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer
           name = `Below the address`
           h = 63 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
           size = 16
           align = `L`
           text = `Delivery note {VBELN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 3 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 3 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Introduction`
           font = `Helvetica`
           size = 10
           align = `L`
           text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Items`
           source = `T_ITEMS`
           font = `Helvetica`
@@ -825,8 +825,8 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `ARKTX` title = `Description` width = 0 align = `L` )
                          ( name = `LFIMG` title = `Quantity` width = 25 align = `R` )
                          ( name = `MEINS` title = `Unit` width = 15 align = `L` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Closing`
           font = `Helvetica`
           size = 10
@@ -837,7 +837,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_delivery_canvas.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Delivery note`.
     result-footer = `Page {page} of {pages}`.
     result-absolute = abap_true.
@@ -845,7 +845,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " the rule and the closing line stand below the table: they follow it
     " to wherever its rows end
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender`
           every_page = abap_true
           x = 120
@@ -857,14 +857,14 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `R`
           color = `003366`
           text = `ACME Corporation` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Address window`
           x = 20
           y = 45
           w = 85
           h = 40
           color = `BBBBBB` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           x = 24
           y = 50
@@ -874,7 +874,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |\{NAME\}\n\{ADDRESS-STREET\}\n\{ADDRESS-POSTCODE\} \{ADDRESS-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           x = 20
           y = 95
@@ -884,7 +884,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 16
           align = `L`
           text = `Delivery note {VBELN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Introduction`
           x = 20
           y = 106
@@ -894,7 +894,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = `Dear {NAME}, we deliver the following items of your order {BSTNK} from {BSTDK}.` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Items`
           source = `T_ITEMS`
           x = 20
@@ -909,12 +909,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `ARKTX` title = `Description` width = 0 align = `L` )
                          ( name = `LFIMG` title = `Quantity` width = 25 align = `R` )
                          ( name = `MEINS` title = `Unit` width = 15 align = `L` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Rule`
           x = 20
           y = 152
           w = 170 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Closing`
           x = 20
           y = 156
@@ -929,7 +929,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_invoice.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Invoice`.
     result-footer = `Invoice {INVOICE_NO} - page {page} of {pages}`.
     result-absolute = abap_true.
@@ -939,7 +939,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
     " the totals and the payment line stand below the table and follow it
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           every_page = abap_true
           x = 20
@@ -947,7 +947,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 20
           h = 20
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender`
           every_page = abap_true
           x = 120
@@ -959,7 +959,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `R`
           color = `003366`
           text = `ACME Corporation` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           x = 24
           y = 50
@@ -969,7 +969,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Dates box`
           x = 125
           y = 45
@@ -977,7 +977,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           h = 22
           color = `BBBBBB`
           fill = `F2F2F2` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Dates`
           x = 128
           y = 48
@@ -987,7 +987,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 9
           align = `L`
           text = |Invoice no. \{INVOICE_NO\}\nDate \{INVOICE_DATE\}\nDue \{DUE_DATE\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           x = 20
           y = 95
@@ -997,7 +997,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 16
           align = `L`
           text = `Invoice {INVOICE_NO}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Items`
           source = `T_ITEMS`
           x = 20
@@ -1012,7 +1012,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `QUANTITY` title = `Quantity` width = 24 align = `R` )
                          ( name = `PRICE` title = `Price` width = 26 align = `R` )
                          ( name = `AMOUNT` title = `Amount` width = 28 align = `R` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Net`
           x = 110
           y = 142
@@ -1022,7 +1022,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `R`
           text = `Net {NET} {CURRENCY}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Tax`
           x = 110
           y = 148
@@ -1032,12 +1032,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `R`
           text = `VAT {TAX} {CURRENCY}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Total rule`
           x = 130
           y = 154
           w = 60 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Total`
           x = 110
           y = 156
@@ -1047,7 +1047,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 12
           align = `R`
           text = `Total {GROSS} {CURRENCY}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Payment`
           x = 20
           y = 170
@@ -1062,13 +1062,13 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_letter.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Letter`.
     result-margin_left = 25.
     result-footer = `Page {page} of {pages}`.
 
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender line`
           fixed = abap_true
           x = 25
@@ -1079,7 +1079,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `L`
           color = `666666`
           text = `{SENDER_LINE}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           fixed = abap_true
           x = 25
@@ -1089,45 +1089,45 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 11
           align = `L`
           text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer
           name = `Below the address`
           h = 75 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Place and date`
           font = `Helvetica`
           size = 11
           align = `R`
           text = `{PLACE}, {LETTER_DATE}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 8 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 8 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Subject`
           font = `Helvetica-Bold`
           size = 12
           align = `L`
           text = `{SUBJECT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 6 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 6 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Salutation`
           font = `Helvetica`
           size = 11
           align = `L`
           text = `{SALUTATION}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 3 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 3 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Text`
           font = `Helvetica`
           size = 11
           align = `L`
           text = `{TEXT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 8 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 8 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Closing`
           font = `Helvetica`
           size = 11
           align = `L`
           text = `Kind regards` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 14 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 14 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Signature`
           font = `Helvetica`
           size = 11
@@ -1138,7 +1138,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_certificate.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Certificate`.
     result-orientation = `L`.
     result-margin_left = 15.
@@ -1149,7 +1149,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
     " A4 landscape is 297 x 210 mm
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Frame`
           x = 12
           y = 12
@@ -1157,14 +1157,14 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           h = 186
           color = `003366`
           size = 2 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Inner frame`
           x = 15
           y = 15
           w = 267
           h = 180
           color = `003366` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Title`
           x = 20
           y = 38
@@ -1175,7 +1175,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `C`
           color = `003366`
           text = `CERTIFICATE` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Certifies`
           x = 20
           y = 66
@@ -1185,7 +1185,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 12
           align = `C`
           text = `This certifies that` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Participant`
           x = 20
           y = 78
@@ -1195,13 +1195,13 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 26
           align = `C`
           text = `{PARTICIPANT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Name rule`
           x = 88
           y = 94
           w = 121
           color = `003366` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Completed`
           x = 20
           y = 102
@@ -1211,7 +1211,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 12
           align = `C`
           text = `has successfully completed the course` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Course`
           x = 20
           y = 113
@@ -1221,7 +1221,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 18
           align = `C`
           text = `{COURSE}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Hours and date`
           x = 20
           y = 128
@@ -1231,12 +1231,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 11
           align = `C`
           text = `{HOURS} hours, {COURSE_DATE}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Signature rule`
           x = 40
           y = 170
           w = 80 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Issuer`
           x = 40
           y = 172
@@ -1246,7 +1246,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `C`
           text = `{ISSUER}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Number`
           x = 197
           y = 172
@@ -1262,7 +1262,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_quotation.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     " the logo and the sender of every page stand in the top margin: on a
     " second page the flow, or a table that goes on, begins below them
     result-margin_top = 32.
@@ -1272,7 +1272,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " a flow: the items take as many pages as they need, the total and the
     " terms follow where they end
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           fixed = abap_true
           every_page = abap_true
@@ -1281,7 +1281,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 18
           h = 18
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender line`
           fixed = abap_true
           x = 20
@@ -1292,7 +1292,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `L`
           color = `666666`
           text = `ACME Corporation - Main Street 1 - 12345 Springfield` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           fixed = abap_true
           x = 20
@@ -1302,7 +1302,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Data`
           fixed = abap_true
           x = 125
@@ -1312,24 +1312,24 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 9
           align = `L`
           text = |Quotation \{VBELN\}\nCustomer \{KUNNR\}\nDate \{ANGDT\}\nValid until \{BNDDT\}\nContact \{CONTACT\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer
           name = `Below the address`
           h = 63 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
           size = 16
           align = `L`
           text = `Quotation {VBELN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 3 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 3 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Introduction`
           font = `Helvetica`
           size = 10
           align = `L`
           text = `Thank you for your inquiry. We are pleased to offer you the following items.` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Items`
           source = `T_ITEMS`
           font = `Helvetica`
@@ -1342,23 +1342,23 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `VRKME` title = `Unit` width = 12 align = `L` )
                          ( name = `NETPR` title = `Price` width = 22 align = `R` )
                          ( name = `NETWR` title = `Value` width = 24 align = `R` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Total`
           font = `Helvetica-Bold`
           size = 11
           align = `R`
           text = `Total net value {NETWR} {WAERK}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 6 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 6 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Terms`
           font = `Helvetica`
           size = 9
           align = `L`
           text = |Prices plus VAT. Terms of payment: \{TERMS\}. Incoterms: \{INCOTERM\}.\n| &&
                  |This quotation is valid until \{BNDDT\}.| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 8 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 8 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Closing`
           font = `Helvetica`
           size = 10
@@ -1369,7 +1369,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_order_confirmation.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Order confirmation`.
     result-footer = `Order {VBELN} - page {page} of {pages}`.
     result-absolute = abap_true.
@@ -1380,7 +1380,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " sold-to and ship-to side by side, the barcode of the order for the
     " goods receipt of the customer; the totals follow the table
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           every_page = abap_true
           x = 20
@@ -1388,7 +1388,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 18
           h = 18
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender`
           every_page = abap_true
           x = 120
@@ -1400,7 +1400,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `R`
           color = `003366`
           text = `ACME Corporation` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sold-to`
           x = 20
           y = 40
@@ -1410,7 +1410,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |Sold-to\n\{SOLD_TO-NAME\}\n\{SOLD_TO-STREET\}\n\{SOLD_TO-POSTCODE\} \{SOLD_TO-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Ship-to`
           x = 110
           y = 40
@@ -1420,7 +1420,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |Ship-to\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           x = 20
           y = 72
@@ -1430,7 +1430,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 16
           align = `L`
           text = `Order confirmation {VBELN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Order barcode`
           x = 140
           y = 68
@@ -1439,7 +1439,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 7
           text = `{VBELN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Data box`
           x = 20
           y = 86
@@ -1447,7 +1447,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           h = 12
           color = `BBBBBB`
           fill = `F2F2F2` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Data`
           x = 24
           y = 88
@@ -1457,7 +1457,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 9
           align = `L`
           text = |Order date \{AUDAT\}    Customer \{KUNNR\}    Your order \{BSTNK\} of \{BSTDK\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Items`
           source = `T_ITEMS`
           x = 20
@@ -1474,7 +1474,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `VRKME` title = `Unit` width = 12 align = `L` )
                          ( name = `EDATU` title = `Delivery` width = 22 align = `L` )
                          ( name = `NETWR` title = `Value` width = 24 align = `R` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Net`
           x = 110
           y = 141
@@ -1484,7 +1484,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `R`
           text = `Net value {NETWR} {WAERK}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Tax`
           x = 110
           y = 147
@@ -1494,12 +1494,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `R`
           text = `VAT {MWSBP} {WAERK}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Total rule`
           x = 130
           y = 153
           w = 60 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Total`
           x = 110
           y = 155
@@ -1509,7 +1509,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 12
           align = `R`
           text = `Total {TOTAL} {WAERK}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Thanks`
           x = 20
           y = 168
@@ -1524,7 +1524,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_dunning.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     " the logo and the sender of every page stand in the top margin: on a
     " second page the flow, or a table that goes on, begins below them
     result-margin_top = 32.
@@ -1532,7 +1532,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     result-footer = `Customer {KUNNR} - page {page} of {pages}`.
 
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           fixed = abap_true
           every_page = abap_true
@@ -1541,7 +1541,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 18
           h = 18
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender line`
           fixed = abap_true
           x = 20
@@ -1552,7 +1552,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `L`
           color = `666666`
           text = `ACME Corporation - Accounts receivable - 12345 Springfield` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           fixed = abap_true
           x = 20
@@ -1562,7 +1562,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Data`
           fixed = abap_true
           x = 125
@@ -1572,25 +1572,25 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 9
           align = `L`
           text = |Customer \{KUNNR\}\nDate \{LAUFD\}\nDunning level \{MAHNS\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer
           name = `Below the address`
           h = 63 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
           size = 16
           align = `L`
           text = `Payment reminder` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 3 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 3 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Introduction`
           font = `Helvetica`
           size = 10
           align = `L`
           text = |Dear \{CUSTOMER-NAME\}, according to our records the following items are overdue. | &&
                  |Perhaps your payment has crossed this letter - then please disregard it.| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Overdue items`
           source = `T_ITEMS`
           font = `Helvetica`
@@ -1601,27 +1601,27 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `FAEDT` title = `Due on` width = 30 align = `L` )
                          ( name = `VERZN` title = `Days overdue` width = 0 align = `R` )
                          ( name = `WRBTR` title = `Amount` width = 30 align = `R` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Open`
           font = `Helvetica`
           size = 10
           align = `R`
           text = `Overdue {OPEN} {WAERS}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Fees`
           font = `Helvetica`
           size = 10
           align = `R`
           text = `Dunning charges {FEES} {WAERS}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Total due`
           font = `Helvetica-Bold`
           size = 12
           align = `R`
           text = `Amount due {TOTAL_DUE} {WAERS}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 6 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 6 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Payment`
           font = `Helvetica`
           size = 10
@@ -1632,7 +1632,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_statement.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Statement of account`.
     result-footer = `Account {KUNNR} - page {page} of {pages}`.
     result-absolute = abap_true.
@@ -1642,7 +1642,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
     " the opening balance above the postings, the closing one follows them
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           every_page = abap_true
           x = 20
@@ -1650,7 +1650,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 18
           h = 18
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender`
           every_page = abap_true
           x = 120
@@ -1662,7 +1662,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `R`
           color = `003366`
           text = `ACME Corporation` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           x = 20
           y = 45
@@ -1672,7 +1672,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |\{CUSTOMER-NAME\}\n\{CUSTOMER-STREET\}\n\{CUSTOMER-POSTCODE\} \{CUSTOMER-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Account box`
           x = 125
           y = 42
@@ -1680,7 +1680,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           h = 22
           color = `BBBBBB`
           fill = `F2F2F2` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Account`
           x = 128
           y = 45
@@ -1690,7 +1690,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 9
           align = `L`
           text = |Account \{KUNNR\}\nFrom \{DATE_FROM\}\nTo \{DATE_TO\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           x = 20
           y = 80
@@ -1700,7 +1700,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 16
           align = `L`
           text = `Statement of account` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Opening balance`
           x = 20
           y = 92
@@ -1710,7 +1710,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `R`
           text = `Opening balance {DATE_FROM}: {OPENING} {WAERS}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Postings`
           source = `T_ITEMS`
           x = 20
@@ -1725,12 +1725,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `SGTXT` title = `Text` width = 0 align = `L` )
                          ( name = `DEBIT` title = `Debit` width = 28 align = `R` )
                          ( name = `CREDIT` title = `Credit` width = 28 align = `R` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Balance rule`
           x = 130
           y = 137
           w = 60 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Closing balance`
           x = 20
           y = 139
@@ -1740,7 +1740,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 11
           align = `R`
           text = `Closing balance {DATE_TO}: {CLOSING} {WAERS}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Note`
           x = 20
           y = 152
@@ -1756,7 +1756,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_payment_advice.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     " the logo and the sender of every page stand in the top margin: on a
     " second page the flow, or a table that goes on, begins below them
     result-margin_top = 32.
@@ -1764,7 +1764,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     result-footer = `Payment {VBLNR} - page {page} of {pages}`.
 
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           fixed = abap_true
           every_page = abap_true
@@ -1773,7 +1773,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 18
           h = 18
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender line`
           fixed = abap_true
           x = 20
@@ -1784,7 +1784,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `L`
           color = `666666`
           text = `ACME Corporation - Accounts payable - 12345 Springfield` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           fixed = abap_true
           x = 20
@@ -1794,7 +1794,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |\{VENDOR-NAME\}\n\{VENDOR-STREET\}\n\{VENDOR-POSTCODE\} \{VENDOR-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Data`
           fixed = abap_true
           x = 125
@@ -1804,31 +1804,31 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 9
           align = `L`
           text = |Payment \{VBLNR\}\nPayment date \{LAUFD\}\nYour vendor number \{LIFNR\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer
           name = `Below the address`
           h = 63 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
           size = 16
           align = `L`
           text = `Payment advice` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 2 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 2 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Payment barcode`
           h = 12
           font = `Helvetica`
           size = 7
           text = `{VBLNR}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Introduction`
           font = `Helvetica`
           size = 10
           align = `L`
           text = `We have transferred {TOTAL} {WAERS} to your account {IBAN} ({BIC}). It settles the following invoices.` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Invoices`
           source = `T_ITEMS`
           font = `Helvetica`
@@ -1839,8 +1839,8 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `WRBTR` title = `Gross amount` width = 32 align = `R` )
                          ( name = `WSKTO` title = `Cash discount` width = 32 align = `R` )
                          ( name = `NET` title = `Paid` width = 32 align = `R` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Total`
           font = `Helvetica-Bold`
           size = 11
@@ -1851,7 +1851,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_pick_list.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Pick list`.
     result-footer = `Pick list {PICK_LIST} - page {page} of {pages}`.
     result-absolute = abap_true.
@@ -1864,7 +1864,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " in the order of the way. The table is as high as the canvas draws it,
     " and what stands below it follows where its rows end
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           every_page = abap_true
           x = 20
@@ -1872,7 +1872,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 16
           h = 16
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           x = 40
           y = 13
@@ -1882,7 +1882,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 18
           align = `L`
           text = `Pick list` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Warehouse`
           x = 40
           y = 22
@@ -1893,7 +1893,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `L`
           color = `666666`
           text = `Warehouse {WAREHOUSE}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Pick list barcode`
           x = 130
           y = 12
@@ -1902,7 +1902,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 8
           text = `{PICK_LIST}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Info box`
           x = 20
           y = 34
@@ -1910,7 +1910,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           h = 24
           color = `BBBBBB`
           fill = `F2F2F2` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Delivery`
           x = 24
           y = 37
@@ -1920,7 +1920,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |Delivery \{DELIVERY\}\nShip-to \{SHIP_TO\}\nPick date \{PICK_DATE\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Route and gate`
           x = 96
           y = 37
@@ -1930,7 +1930,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 10
           align = `L`
           text = |Route \{ROUTE\}\nGate \{GATE\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Delivery barcode`
           x = 142
           y = 37
@@ -1939,7 +1939,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 7
           text = `{DELIVERY}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Items`
           source = `T_ITEMS`
           x = 20
@@ -1956,7 +1956,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                          ( name = `BATCH` title = `Batch` width = 22 align = `L` )
                          ( name = `QUANTITY` title = `Quantity` width = 20 align = `R` )
                          ( name = `UNIT` title = `Unit` width = 12 align = `L` ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `How to pick`
           x = 20
           y = 101
@@ -1968,12 +1968,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           color = `666666`
           text = |Scan the bin, then the material: the rows follow the way through the warehouse. | &&
                  |Scan the delivery at the gate when the last one is picked.| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Picked by line`
           x = 20
           y = 128
           w = 70 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Picked by`
           x = 20
           y = 130
@@ -1983,12 +1983,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 8
           align = `L`
           text = `Picked by, date` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Checked line`
           x = 120
           y = 128
           w = 70 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Checked`
           x = 120
           y = 130
@@ -2003,7 +2003,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_goods_receipt.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Goods receipt`.
     result-margin_top = 35.
     result-footer = `Goods receipt {RECEIPT} - page {page} of {pages}`.
@@ -2012,7 +2012,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " the text ends - and the logo and the sender on every page
     " the handling unit and its bin as the scanner reads them, row by row
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           fixed = abap_true
           every_page = abap_true
@@ -2021,7 +2021,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 18
           h = 18
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender`
           fixed = abap_true
           every_page = abap_true
@@ -2033,36 +2033,36 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `L`
           color = `003366`
           text = `ACME Corporation - central warehouse, plant {PLANT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           font = `Helvetica-Bold`
           size = 16
           align = `L`
           text = `Goods receipt {RECEIPT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 2 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 2 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Receipt barcode`
           h = 14
           font = `Helvetica`
           size = 8
           text = `{RECEIPT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Delivered`
           font = `Helvetica`
           size = 10
           align = `L`
           text = |Purchase order \{PURCHASE_ORDER\}, delivered by \{VENDOR\} with their delivery note | &&
                  |\{VENDOR_DELIVERY\} on \{RECEIVED_ON\}.| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 5 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 5 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Put away`
           font = `Helvetica-Bold`
           size = 11
           align = `L`
           text = `Put away` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 2 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 2 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Items`
           source = `T_ITEMS`
           font = `Helvetica`
@@ -2078,16 +2078,16 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                            title = `Handling unit`
                            width = 34
                            align = `L`
-                           symbology = zabaputil_cl_util_pdf_barcode=>cs_type-code128
+                           symbology = zabapdoc_cl_adoc_pdf_barcode=>cs_type-code128
                            height = 8 )
                          ( name = `TO_BIN`
                            title = `To bin`
                            width = 26
                            align = `L`
-                           symbology = zabaputil_cl_util_pdf_barcode=>cs_type-code128
+                           symbology = zabapdoc_cl_adoc_pdf_barcode=>cs_type-code128
                            height = 8 ) ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `How to put away`
           font = `Helvetica`
           size = 9
@@ -2099,7 +2099,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_pallet_label.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Pallet label`.
     result-format = `A5`.
     result-margin_left = 8.
@@ -2113,21 +2113,21 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " lowest. A5 is 148 x 210 mm. Left and right of every barcode ten of its
     " modules stay free, or a scanner does not find where it begins
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Frame`
           x = 6
           y = 6
           w = 136
           h = 198
           size = 1 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           x = 10
           y = 10
           w = 16
           h = 16
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `From`
           x = 30
           y = 10
@@ -2137,7 +2137,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 8
           align = `L`
           text = |FROM\n\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `To`
           x = 78
           y = 10
@@ -2147,12 +2147,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 11
           align = `L`
           text = |TO\n\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Below the parties`
           x = 6
           y = 40
           w = 136 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `SSCC`
           x = 10
           y = 44
@@ -2162,7 +2162,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 8
           align = `L`
           text = |SSCC\n\{SSCC\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Content`
           x = 10
           y = 58
@@ -2172,7 +2172,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 12
           align = `L`
           text = `{CONTENT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Data`
           x = 10
           y = 66
@@ -2182,7 +2182,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 9
           align = `L`
           text = |GTIN \{GTIN\}\nCount \{COUNT\}\nBatch \{BATCH\}\nBest before \{BEST_BEFORE\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `References`
           x = 76
           y = 66
@@ -2192,12 +2192,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 9
           align = `L`
           text = |Gross weight \{GROSS_WEIGHT\} kg\nDelivery \{DELIVERY\}\nOrder \{PURCHASE_ORDER\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Above the barcodes`
           x = 6
           y = 92
           w = 136 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Content barcode`
           x = 14
           y = 98
@@ -2206,7 +2206,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 8
           text = `(02){GTIN}(37){COUNT}(10){BATCH}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Order barcode`
           x = 14
           y = 130
@@ -2215,7 +2215,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 8
           text = `(15){BEST_BEFORE}(400){PURCHASE_ORDER}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `SSCC barcode`
           x = 22
           y = 158
@@ -2229,7 +2229,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_bin_label.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Storage bin label`.
     result-format = `A5`.
     result-orientation = `L`.
@@ -2242,21 +2242,21 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " A5 landscape is 210 x 148 mm: the bin as large as it is read from the
     " aisle, and as the barcode the scanner reads from arm's length
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Frame`
           x = 8
           y = 8
           w = 194
           h = 132
           size = 2 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           x = 14
           y = 14
           w = 14
           h = 14
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Warehouse`
           x = 32
           y = 17
@@ -2266,7 +2266,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 12
           align = `L`
           text = `Warehouse {WAREHOUSE} - storage type {STORAGE_TYPE}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Bin`
           x = 14
           y = 34
@@ -2276,7 +2276,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 48
           align = `C`
           text = `{BIN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Bin barcode`
           x = 35
           y = 62
@@ -2285,7 +2285,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 10
           text = `{BIN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Place`
           x = 14
           y = 108
@@ -2295,7 +2295,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 13
           align = `C`
           text = `Aisle {AISLE}    Level {LEVEL}    Section {SECTION}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Bin type`
           x = 14
           y = 118
@@ -2306,7 +2306,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `C`
           color = `666666`
           text = `Bin type {BIN_TYPE} - at most {MAX_WEIGHT} kg` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `How to scan`
           x = 14
           y = 128
@@ -2478,13 +2478,13 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                 `pfvES3EacEnLy+kncLsiNS/7pb8tylnBRAan0YgG+AcEAco6euA3C3an5uZ8LHSjd4oHf2ZaXnb/tNxsMePxgcxLZ4syd3KiN8VU` &&
                 `+LUYoH4gTsvFfY2giy0i/k9xLxZ5qn+8uDpui56nKu8PKCvKzRFxtxN5z9QqK/Q6qurKORN1i5fiI+BSDSjst2gH+H8AAAD//1BL` &&
                 `V+4AAAAGSURBVAMAXMr4Mr8z8tcAAAAASUVORK5CYII=`.
-    result = zabaputil_cl_util_pdf_context=>conv_decode_x_base64( lv_base64 ).
+    result = zabapdoc_cl_adoc_pdf_context=>conv_decode_x_base64( lv_base64 ).
 
   ENDMETHOD.
 
   METHOD form_invoice_totals.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Invoice`.
     result-margin_top = 30.
     result-margin_bottom = 25.
@@ -2504,28 +2504,28 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     result-footer_first = result-footer_area.
 
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Payer`
           font = `Helvetica`
           size = 10
           align = `L`
           text = |\{PAYER-NAME\}\n\{PAYER-STREET\}\n\{PAYER-POSTCODE\} \{PAYER-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 10 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 10 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           bookmark = 1
           font = `Helvetica-Bold`
           size = 16
           align = `L`
           text = `Invoice {VBELN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Dates`
           font = `Helvetica`
           size = 9
           align = `L`
           text = `Billing date {FKDAT:date} - payer {KUNRG} - due {ZFBDT:date}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Items`
           source = `T_ITEMS`
           font = `Helvetica`
@@ -2544,8 +2544,8 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
                              carry = abap_true
                              zebra = `F4F7FB`
                              border = `ROWS` ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Totals`
           font = `Helvetica`
           size = 10
@@ -2553,15 +2553,15 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           text = |Net \{NETWR:amount:WAERK\}\nVAT \{MWSBK:amount:WAERK\}\n| &&
                  |<b>Total \{GROSS:amount:WAERK\}</b>|
           markup = abap_true )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Discount`
           condition = `DISCOUNT`
           font = `Helvetica-Oblique`
           size = 9
           align = `R`
           text = `{DISCOUNT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 6 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 6 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Terms`
           font = `Helvetica`
           size = 9
@@ -2574,7 +2574,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_shipping_label.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Parcel label`.
     result-format = `A5`.
     result-margin_left = 8.
@@ -2586,7 +2586,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " A5 is 148 x 210 mm: the parties, the routing large and as Data Matrix,
     " the tracking number as Code 128 and as a QR code to open in a phone
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-rect
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect
           name = `Frame`
           x = 6
           y = 6
@@ -2594,14 +2594,14 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           h = 198
           size = 1
           radius = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           x = 10
           y = 10
           w = 14
           h = 14
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Sender`
           x = 28
           y = 10
@@ -2611,7 +2611,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 7
           align = `L`
           text = |\{SENDER-NAME\}\n\{SENDER-STREET\}\n\{SENDER-POSTCODE\} \{SENDER-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Parcel`
           x = 100
           y = 10
@@ -2621,12 +2621,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 12
           align = `R`
           text = |\{PARCEL_NO\} / \{PARCELS\}\n\{WEIGHT:number:1\} kg| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Below the sender`
           x = 6
           y = 30
           w = 136 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Ship-to`
           x = 12
           y = 36
@@ -2636,7 +2636,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 13
           align = `L`
           text = |\{SHIP_TO-NAME\}\n\{SHIP_TO-STREET\}\n\{SHIP_TO-POSTCODE\} \{SHIP_TO-CITY\}\n\{SHIP_TO-COUNTRY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Routing`
           symbology = `DATAMATRIX`
           x = 104
@@ -2644,7 +2644,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 32
           h = 32
           text = `{ROUTING}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Routing code`
           x = 12
           y = 74
@@ -2654,12 +2654,12 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 22
           align = `L`
           text = `{ROUTING}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Above the tracking`
           x = 6
           y = 90
           w = 136 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Tracking barcode`
           x = 14
           y = 96
@@ -2668,7 +2668,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 9
           text = `{TRACKING_NO}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Tracking QR code`
           symbology = `QR`
           x = 14
@@ -2676,7 +2676,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 34
           h = 34
           text = `{TRACKING_URL}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Tracking`
           x = 54
           y = 138
@@ -2686,7 +2686,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 8
           align = `L`
           text = |Track the parcel:\n\{TRACKING_URL\}\nDelivery \{DELIVERY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Article`
           symbology = `EAN13`
           x = 54
@@ -2696,7 +2696,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 8
           text = `{EAN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Fragile`
           condition = `FRAGILE`
           x = 112
@@ -2715,7 +2715,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_packing_list.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Packing list`.
     result-footer_area = VALUE #( left  = `Packing list {VBELN}`
                                   right = `Page {page} of {pages}` ).
@@ -2724,7 +2724,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     " a block per package: its number, what is in it and its barcode -
     " then all packages in a table with the total weight
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           fixed = abap_true
           x = 170
@@ -2732,38 +2732,38 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           w = 20
           h = 20
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Headline`
           bookmark = 1
           font = `Helvetica-Bold`
           size = 16
           align = `L`
           text = `Packing list {VBELN}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Delivery`
           font = `Helvetica`
           size = 9
           align = `L`
           text = `Delivery date {LFDAT:date} - ship to {SHIP_TO}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 4 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-repeat
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 4 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat
           name = `Package`
           source = `T_PACKAGES` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Package number`
           block = `Package`
           font = `Helvetica-Bold`
           size = 11
           align = `L`
           text = `Package {EXIDV} - {VHILM}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Package content`
           block = `Package`
           font = `Helvetica`
           size = 9
           align = `L`
           text = `{CONTENT}, {BRGEW:number:1} kg, {DIMENSIONS}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-barcode
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode
           name = `Package barcode`
           block = `Package`
           w = 60
@@ -2771,17 +2771,17 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 7
           text = `{EXIDV}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer
           name = `Between packages`
           block = `Package`
           h = 3 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Overview`
           font = `Helvetica-Bold`
           size = 11
           align = `L`
           text = `All packages` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-table
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-table
           name = `Packages`
           source = `T_PACKAGES`
           font = `Helvetica`
@@ -2800,7 +2800,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form_letterhead.
 
-    result = zabaputil_cl_util_pdf_form=>new_form( ).
+    result = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     result-title = `Letter`.
     result-margin_top = 45.
     result-margin_bottom = 30.
@@ -2812,33 +2812,33 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     result-keep_lines = 2.
 
     result-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Recipient`
           font = `Helvetica`
           size = 10
           align = `L`
           text = |\{RECIPIENT-NAME\}\n\{RECIPIENT-STREET\}\n\{RECIPIENT-POSTCODE\} \{RECIPIENT-CITY\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-spacer h = 12 )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-spacer h = 12 )
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Date`
           font = `Helvetica`
           size = 10
           align = `R`
           text = `Walldorf, {LETTER_DATE:date}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Subject`
           bookmark = 1
           font = `Helvetica-Bold`
           size = 11
           align = `L`
           text = `{SUBJECT}` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Salutation`
           font = `Helvetica`
           size = 10
           align = `L`
           text = `{SALUTATION},` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Body`
           markup = abap_true
           font = `Helvetica`
@@ -2847,7 +2847,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           text = |thank you for renewing contract <b>\{CONTRACT\}</b>. The new terms apply from the | &&
                  |first day of the coming month; everything else stays as agreed. Please find the | &&
                  |conditions attached and send us a signed copy within <i>fourteen days</i>.| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Note`
           markup = abap_true
           font = `Helvetica`
@@ -2855,13 +2855,13 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           align = `J`
           text = |Should anything be unclear, <color=0A6ED1>our service team</color> is there for | &&
                  |you on weekdays from eight to six. We look forward to working with you.| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Closing`
           font = `Helvetica`
           size = 10
           align = `L`
           text = |Kind regards\n\n\{SIGNATURE\}| )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Copy stamp`
           condition = `COPY`
           fixed = abap_true
@@ -2881,19 +2881,19 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD letterhead_paper.
 
-    DATA ls_paper TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_paper TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
 
-    ls_paper = zabaputil_cl_util_pdf_form=>new_form( ).
+    ls_paper = zabapdoc_cl_adoc_pdf_form=>new_form( ).
     ls_paper-absolute = abap_true.
     ls_paper-t_element = VALUE #(
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-image
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-image
           name = `Logo`
           x = 170
           y = 12
           w = 22
           h = 22
           image = logo( ) )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Company`
           x = 25
           y = 14
@@ -2903,7 +2903,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 14
           color = `0A6ED1`
           text = `ACME Trading GmbH` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Address`
           x = 25
           y = 23
@@ -2913,14 +2913,14 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 8
           color = `666666`
           text = `Hauptstrasse 1 - 69190 Walldorf - +49 6227 000000 - www.example.com` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-line
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Rule`
           x = 25
           y = 32
           w = 140
           size = 1
           color = `0A6ED1` )
-        ( type = zabaputil_cl_util_pdf_form=>cs_type-text
+        ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-text
           name = `Bank`
           x = 25
           y = 280
@@ -2930,7 +2930,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           size = 7
           color = `666666`
           text = `Managing director: A. Example - Register court Mannheim HRB 000000 - IBAN DE00 0000 0000 0000 0000 00` ) ).
-    result = zabaputil_cl_util_pdf_form=>render( ls_paper ).
+    result = zabapdoc_cl_adoc_pdf_form=>render( ls_paper ).
 
   ENDMETHOD.
 
