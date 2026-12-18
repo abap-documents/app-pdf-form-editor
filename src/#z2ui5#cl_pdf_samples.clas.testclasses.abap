@@ -22,8 +22,8 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD eighteen_samples.
     DATA lt_sample TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
     DATA ls_sample LIKE LINE OF lt_sample.
-    DATA ls_flow TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_drawn TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_flow TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_drawn TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     lt_sample = /z2ui5/cl_pdf_samples=>list( ).
     cl_abap_unit_assert=>assert_equals( exp = 18 act = lines( lt_sample ) ).
     LOOP AT lt_sample INTO ls_sample.
@@ -46,12 +46,12 @@ CLASS ltcl_samples IMPLEMENTATION.
     " the groups follow each other in the menu, each sample once
     DATA lt_group TYPE string_table.
     DATA ls_sample TYPE /z2ui5/cl_pdf_samples=>ty_s_sample.
-    DATA ls_dunning TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_items TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
-    DATA ls_due TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
-    DATA ls_order TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_barcode TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
-    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_dunning TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_items TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
+    DATA ls_due TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
+    DATA ls_order TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_barcode TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     DATA temp1 TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
     temp1 = /z2ui5/cl_pdf_samples=>list( ).
     LOOP AT temp1 INTO ls_sample.
@@ -122,7 +122,7 @@ CLASS ltcl_samples IMPLEMENTATION.
     FIELD-SYMBOLS <temp10> LIKE LINE OF ls_order-t_element.
     DATA temp11 LIKE sy-tabix.
     temp11 = sy-tabix.
-    READ TABLE ls_order-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-barcode ASSIGNING <temp10>.
+    READ TABLE ls_order-t_element WITH KEY type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode ASSIGNING <temp10>.
     sy-tabix = temp11.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -153,9 +153,9 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD barcode_per_row.
     " the goods receipt: the handling unit and its bin of every row as a
     " barcode to scan, the bars drawn in the printout
-    DATA ls_form    TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_element TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
-    DATA ls_column  TYPE zabaputil_cl_util_pdf_form=>ty_s_column.
+    DATA ls_form    TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_element TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
+    DATA ls_column  TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_column.
     DATA lv_symbols TYPE string.
     DATA lr_data    TYPE REF TO data.
     DATA lv_content TYPE string.
@@ -165,31 +165,31 @@ CLASS ltcl_samples IMPLEMENTATION.
     FIELD-SYMBOLS <column>  LIKE LINE OF <element>-t_column.
 
     ls_form = /z2ui5/cl_pdf_samples=>form( /z2ui5/cl_pdf_samples=>cs_id-goods_receipt ).
-    READ TABLE ls_form-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-table INTO ls_element.
+    READ TABLE ls_form-t_element WITH KEY type = zabapdoc_cl_adoc_pdf_form=>cs_type-table INTO ls_element.
     cl_abap_unit_assert=>assert_subrc( ).
     LOOP AT ls_element-t_column INTO ls_column WHERE symbology IS NOT INITIAL.
       lv_symbols = lv_symbols && ls_column-name && ` `.
     ENDLOOP.
     cl_abap_unit_assert=>assert_equals( exp = `HU TO_BIN ` act = lv_symbols ).
 
-    lr_data = zabaputil_cl_util_pdf_source=>sample_data(
+    lr_data = zabapdoc_cl_adoc_pdf_source=>sample_data(
                   /z2ui5/cl_pdf_samples=>definition( /z2ui5/cl_pdf_samples=>cs_id-goods_receipt ) ).
     " without the data there is nothing to print: a failure, not a dump
     cl_abap_unit_assert=>assert_bound( act = lr_data
                                        msg = `no sample data of the goods receipt` ).
     ASSIGN lr_data->* TO <data>.
-    lv_content = zabaputil_cl_util_pdf_form=>build( val  = ls_form
+    lv_content = zabapdoc_cl_adoc_pdf_form=>build( val  = ls_form
                                                data = <data> )->page( 1 )->content( ).
     lv_bars = count( val = lv_content
                      sub = ` re f` ).
 
     " the same table with texts: only the bars of the receipt are left
-    LOOP AT ls_form-t_element ASSIGNING <element> WHERE type = zabaputil_cl_util_pdf_form=>cs_type-table.
+    LOOP AT ls_form-t_element ASSIGNING <element> WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-table.
       LOOP AT <element>-t_column ASSIGNING <column>.
         CLEAR <column>-symbology.
       ENDLOOP.
     ENDLOOP.
-    lv_content = zabaputil_cl_util_pdf_form=>build( val  = ls_form
+    lv_content = zabapdoc_cl_adoc_pdf_form=>build( val  = ls_form
                                                data = <data> )->page( 1 )->content( ).
     DATA temp7 TYPE xsdboolean.
     temp7 = boolc( lv_bars > count( val = lv_content
@@ -202,11 +202,11 @@ sub = ` re f` ) ).
     " data, its SSCC last - and the logo, as bytes of a PNG
     DATA lv_barcodes TYPE i.
     DATA ls_sample TYPE /z2ui5/cl_pdf_samples=>ty_s_sample.
-    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_label TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_last TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_label TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_last TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
     DATA lv_logo TYPE xstring.
-    DATA lo_logo TYPE REF TO zabaputil_cl_util_pdf_image.
+    DATA lo_logo TYPE REF TO zabapdoc_cl_adoc_pdf_image.
     DATA temp13 TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
     temp13 = /z2ui5/cl_pdf_samples=>list( ).
     LOOP AT temp13 INTO ls_sample WHERE group = `Logistics`.
@@ -217,7 +217,7 @@ sub = ` re f` ) ).
       DATA temp18 LIKE sy-tabix.
       temp17 = sy-subrc.
       temp18 = sy-tabix.
-      READ TABLE ls_form-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-barcode TRANSPORTING NO FIELDS.
+      READ TABLE ls_form-t_element WITH KEY type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode TRANSPORTING NO FIELDS.
       temp16 = sy-subrc.
       sy-subrc = temp17.
       sy-tabix = temp18.
@@ -231,7 +231,7 @@ sub = ` re f` ) ).
       DATA temp21 LIKE sy-tabix.
       temp20 = sy-subrc.
       temp21 = sy-tabix.
-      READ TABLE ls_form-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-image TRANSPORTING NO FIELDS.
+      READ TABLE ls_form-t_element WITH KEY type = zabapdoc_cl_adoc_pdf_form=>cs_type-image TRANSPORTING NO FIELDS.
       temp19 = sy-subrc.
       sy-subrc = temp20.
       sy-tabix = temp21.
@@ -239,7 +239,7 @@ sub = ` re f` ) ).
       cl_abap_unit_assert=>assert_true(
           act = temp9
           msg = ls_sample-id ).
-      LOOP AT ls_form-t_element TRANSPORTING NO FIELDS WHERE type = zabaputil_cl_util_pdf_form=>cs_type-barcode.
+      LOOP AT ls_form-t_element TRANSPORTING NO FIELDS WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode.
         lv_barcodes = lv_barcodes + 1.
       ENDLOOP.
     ENDLOOP.
@@ -282,7 +282,7 @@ sub = ` re f` ) ).
     temp16 = /z2ui5/cl_pdf_samples=>list( ).
     LOOP AT temp16 INTO ls_sample.
       lv_definition = /z2ui5/cl_pdf_samples=>definition( ls_sample-id ).
-      lv_name = zabaputil_cl_util_pdf_source=>class_name( lv_definition ).
+      lv_name = zabapdoc_cl_adoc_pdf_source=>class_name( lv_definition ).
       cl_abap_unit_assert=>assert_not_initial( act = lv_name
                                                msg = ls_sample-id ).
       DATA temp11 TYPE xsdboolean.
@@ -293,15 +293,15 @@ sub = ` re f` ) ).
       cl_abap_unit_assert=>assert_false( act = temp11
                                          msg = lv_name ).
       INSERT lv_name INTO TABLE lt_name.
-      cl_abap_unit_assert=>assert_true( act = zabaputil_cl_util_pdf_source=>has_interface( lv_definition )
+      cl_abap_unit_assert=>assert_true( act = zabapdoc_cl_adoc_pdf_source=>has_interface( lv_definition )
                                         msg = ls_sample-id ).
-      cl_abap_unit_assert=>assert_not_initial( act = zabaputil_cl_util_pdf_source=>fields( lv_definition )
+      cl_abap_unit_assert=>assert_not_initial( act = zabapdoc_cl_adoc_pdf_source=>fields( lv_definition )
                                                msg = ls_sample-id ).
       cl_abap_unit_assert=>assert_equals( exp = lv_definition
-                                          act = zabaputil_cl_util_pdf_source=>definition( lv_definition )
+                                          act = zabapdoc_cl_adoc_pdf_source=>definition( lv_definition )
                                           msg = ls_sample-id ).
       " nothing the check of a definition has to say about it
-      cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_pdf_source=>check( lv_definition )
+      cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_pdf_source=>check( lv_definition )
                                            msg = ls_sample-id ).
       " no line a source could not hold, nothing a system would trim
       SPLIT lv_definition AT |\n| INTO TABLE lt_line.
@@ -320,8 +320,8 @@ sub = ` re f` ) ).
     " every table a table, every column a column of it
     DATA ls_sample TYPE /z2ui5/cl_pdf_samples=>ty_s_sample.
     DATA lv_definition TYPE string.
-    DATA lt_field TYPE zabaputil_cl_util_pdf_form=>ty_t_field.
-    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA lt_field TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_field.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     DATA lr_data TYPE REF TO data.
     FIELD-SYMBOLS <data> TYPE data.
     DATA lt_text TYPE string_table.
@@ -334,9 +334,9 @@ sub = ` re f` ) ).
     temp17 = /z2ui5/cl_pdf_samples=>list( ).
     LOOP AT temp17 INTO ls_sample.
       lv_definition = /z2ui5/cl_pdf_samples=>definition( ls_sample-id ).
-      lt_field = zabaputil_cl_util_pdf_source=>fields( lv_definition ).
+      lt_field = zabapdoc_cl_adoc_pdf_source=>fields( lv_definition ).
       ls_form = /z2ui5/cl_pdf_samples=>form( ls_sample-id ).
-      lr_data = zabaputil_cl_util_pdf_source=>sample_data( lv_definition ).
+      lr_data = zabapdoc_cl_adoc_pdf_source=>sample_data( lv_definition ).
       cl_abap_unit_assert=>assert_bound( act = lr_data
                                          msg = ls_sample-id ).
       ASSIGN lr_data->* TO <data>.
@@ -353,13 +353,13 @@ sub = ` re f` ) ).
           CONTINUE.
         ENDIF.
         INSERT <element>-text INTO TABLE lt_text.
-        IF <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-table.
+        IF <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-table.
           CONTINUE.
         ENDIF.
         lv_source = to_upper( <element>-source ).
         DATA temp13 TYPE xsdboolean.
         DATA temp23 LIKE sy-subrc.
-        READ TABLE lt_field WITH KEY path = lv_source kind = zabaputil_cl_util_pdf_form=>cs_field_kind-table TRANSPORTING NO FIELDS.
+        READ TABLE lt_field WITH KEY path = lv_source kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-table TRANSPORTING NO FIELDS.
         temp23 = sy-subrc.
         temp13 = boolc( temp23 = 0 ).
         cl_abap_unit_assert=>assert_true(
@@ -370,7 +370,7 @@ sub = ` re f` ) ).
           temp20 = to_upper( <column>-name ).
           DATA temp14 TYPE xsdboolean.
           DATA temp24 LIKE sy-subrc.
-          READ TABLE lt_field WITH KEY path = temp20 kind = zabaputil_cl_util_pdf_form=>cs_field_kind-column parent = lv_source TRANSPORTING NO FIELDS.
+          READ TABLE lt_field WITH KEY path = temp20 kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-column parent = lv_source TRANSPORTING NO FIELDS.
           temp24 = sy-subrc.
           temp14 = boolc( temp24 = 0 ).
           cl_abap_unit_assert=>assert_true(
@@ -380,13 +380,13 @@ sub = ` re f` ) ).
       ENDLOOP.
 
       " nothing the form names that the class does not declare
-      cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_pdf_form=>check( val  = ls_form
+      cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_pdf_form=>check( val  = ls_form
                                                                           data = <data> )
                                            msg = ls_sample-id ).
 
       " a placeholder that is no field stays as it is written
       LOOP AT lt_text INTO lv_text.
-        lv_resolved = zabaputil_cl_util_pdf_form=>resolve( val  = lv_text
+        lv_resolved = zabapdoc_cl_adoc_pdf_form=>resolve( val  = lv_text
                                                         data = <data> ).
         lv_resolved = replace( val = lv_resolved sub = `{page}` with = `` occ = 0 ).
         lv_resolved = replace( val = lv_resolved sub = `{pages}` with = `` occ = 0 ).
@@ -402,20 +402,20 @@ sub = ` re f` ) ).
     " with the sample values of its class, on one page, and its text reads
     " as the form again
     DATA ls_sample TYPE /z2ui5/cl_pdf_samples=>ty_s_sample.
-    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     DATA lr_data TYPE REF TO data.
     FIELD-SYMBOLS <data> TYPE data.
-    DATA lo_pdf TYPE REF TO zabaputil_cl_util_pdf.
+    DATA lo_pdf TYPE REF TO zabapdoc_cl_adoc_pdf.
     DATA lv_file TYPE xstring.
     DATA temp21 TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
     temp21 = /z2ui5/cl_pdf_samples=>list( ).
     LOOP AT temp21 INTO ls_sample.
       ls_form = /z2ui5/cl_pdf_samples=>form( ls_sample-id ).
-      lr_data = zabaputil_cl_util_pdf_source=>sample_data( /z2ui5/cl_pdf_samples=>definition( ls_sample-id ) ).
+      lr_data = zabapdoc_cl_adoc_pdf_source=>sample_data( /z2ui5/cl_pdf_samples=>definition( ls_sample-id ) ).
       cl_abap_unit_assert=>assert_bound( act = lr_data
                                          msg = ls_sample-id ).
       ASSIGN lr_data->* TO <data>.
-      lo_pdf = zabaputil_cl_util_pdf_form=>build( val  = ls_form
+      lo_pdf = zabapdoc_cl_adoc_pdf_form=>build( val  = ls_form
                                                data = <data> ).
       cl_abap_unit_assert=>assert_equals( exp = 1
                                           act = lo_pdf->page_count( )
@@ -426,7 +426,7 @@ sub = ` re f` ) ).
                                           msg = ls_sample-id ).
       cl_abap_unit_assert=>assert_equals(
           exp = ls_form
-          act = zabaputil_cl_util_pdf_form=>parse( zabaputil_cl_util_pdf_form=>stringify( ls_form ) )
+          act = zabapdoc_cl_adoc_pdf_form=>parse( zabapdoc_cl_adoc_pdf_form=>stringify( ls_form ) )
           msg = ls_sample-id ).
     ENDLOOP.
   ENDMETHOD.
@@ -436,7 +436,7 @@ sub = ` re f` ) ).
     " flow, or a table that goes on, begins at the top margin - a sender
     " printed there would lie on its first row
     DATA ls_sample TYPE /z2ui5/cl_pdf_samples=>ty_s_sample.
-    DATA ls_form TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     DATA lv_bottom TYPE p LENGTH 8 DECIMALS 2.
     DATA lv_found TYPE string.
     FIELD-SYMBOLS <element> LIKE LINE OF ls_form-t_element.
@@ -454,7 +454,7 @@ sub = ` re f` ) ).
       ENDIF.
       LOOP AT ls_form-t_element ASSIGNING <element> WHERE every_page = abap_true.
         IF ( <element>-y + <element>-h > ls_form-margin_top OR <element>-y >= ls_form-margin_top ) AND <element>-y < lv_bottom
-            AND <element>-type <> zabaputil_cl_util_pdf_form=>cs_type-rect.
+            AND <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-rect.
           lv_found = |{ lv_found } { ls_sample-id }/{ <element>-name }|.
         ENDIF.
       ENDLOOP.
@@ -476,7 +476,7 @@ sub = ` re f` ) ).
     DATA temp23 TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
     temp23 = /z2ui5/cl_pdf_samples=>list( ).
     LOOP AT temp23 INTO ls_sample.
-      lv_text = zabaputil_cl_util_pdf_form=>stringify( /z2ui5/cl_pdf_samples=>form( ls_sample-id ) ).
+      lv_text = zabapdoc_cl_adoc_pdf_form=>stringify( /z2ui5/cl_pdf_samples=>form( ls_sample-id ) ).
       lv_at = find( val = lv_text
                     sub = `IBAN DE` ).
       WHILE lv_at >= 0.
@@ -501,16 +501,16 @@ sub = ` re f` ) ).
   METHOD what_a_form_can_do.
     " an invoice adds up per order and in total, over a page break, with
     " areas of three parts on every page and a first page of its own
-    DATA ls_invoice TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_items TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
-    DATA ls_discount TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
-    DATA ls_parcel TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_fragile TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
-    DATA ls_packing TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_repeat TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_items TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
+    DATA ls_discount TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
+    DATA ls_parcel TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_fragile TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
+    DATA ls_packing TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_repeat TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
     DATA lv_in_block TYPE i.
-    DATA ls_letter TYPE zabaputil_cl_util_pdf_form=>ty_s_form.
-    DATA ls_body TYPE zabaputil_cl_util_pdf_form=>ty_s_element.
+    DATA ls_letter TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA ls_body TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
     ls_invoice = /z2ui5/cl_pdf_samples=>form( /z2ui5/cl_pdf_samples=>cs_id-invoice_totals ).
     FIELD-SYMBOLS <temp24> LIKE LINE OF ls_invoice-t_element.
     DATA temp25 LIKE sy-tabix.
@@ -598,7 +598,7 @@ sub = ` re f` ) ).
     FIELD-SYMBOLS <temp32> LIKE LINE OF ls_packing-t_element.
     DATA temp33 LIKE sy-tabix.
     temp33 = sy-tabix.
-    READ TABLE ls_packing-t_element WITH KEY type = zabaputil_cl_util_pdf_form=>cs_type-repeat ASSIGNING <temp32>.
+    READ TABLE ls_packing-t_element WITH KEY type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat ASSIGNING <temp32>.
     sy-tabix = temp33.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
