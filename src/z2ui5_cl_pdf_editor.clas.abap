@@ -465,8 +465,6 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mt_sample_base TYPE ty_t_value.
     "! what waits for the user's yes: NEW or SAMPLE_OPEN
     DATA mv_confirm     TYPE string.
-    "! the column of the selected table the dialog of its barcode is open for
-    DATA mv_column      TYPE i.
     "! the copied elements: they stay when another form is opened
     DATA mt_clip        TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_element.
     "! the form the dialog Samples has selected
@@ -5654,7 +5652,6 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF index < 1 OR index > lines( mt_column ).
       RETURN.
     ENDIF.
-    mv_column = index.
     mv_popup = abap_true.
     " the row of the bound columns the dialog works on
     lv_row = replace( val  = client->_bind( mt_column )
