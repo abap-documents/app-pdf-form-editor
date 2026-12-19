@@ -3961,8 +3961,8 @@ AND <row>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-text ).
     DATA lv_index  TYPE i.
     DATA lv_width  TYPE string.
 
-    TYPES temp1 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
-DATA lt_line TYPE temp1.
+    TYPES temp209 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_line TYPE temp209.
     SPLIT val AT |\n| INTO TABLE lt_line.
     DATA lv_line LIKE LINE OF lt_line.
     LOOP AT lt_line INTO lv_line.
@@ -4512,8 +4512,8 @@ OR ms_show-height = abap_true OR ms_show-rotate = abap_true ).
                                  sub = `(` ).
       lv_text = substring_before( val = lv_text
                                   sub = `)` ).
-      TYPES temp2 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
-DATA lt_part TYPE temp2.
+      TYPES temp210 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_part TYPE temp210.
       SPLIT lv_text AT `,` INTO TABLE lt_part.
       IF lines( lt_part ) < 3.
         RETURN.

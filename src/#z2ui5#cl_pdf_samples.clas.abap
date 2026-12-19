@@ -306,9 +306,9 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
       |    DATA bstdk   TYPE string.\n| &&
       |    DATA t_items TYPE ty_t_item.\n|.
 
-    DATA temp1 TYPE string.
-    temp1 = to_upper( id ).
-    CASE temp1.
+    DATA temp20 TYPE string.
+    temp20 = to_upper( id ).
+    CASE temp20.
 
       WHEN cs_id-delivery_canvas.
         result = class_of( name         = `zcl_delivery_note_drawn`
@@ -738,9 +738,9 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
 
   METHOD form.
 
-    DATA temp1 TYPE string.
-    temp1 = to_upper( id ).
-    CASE temp1.
+    DATA temp40 TYPE string.
+    temp40 = to_upper( id ).
+    CASE temp40.
       WHEN cs_id-delivery_canvas.
         result = form_delivery_canvas( ).
       WHEN cs_id-invoice.
