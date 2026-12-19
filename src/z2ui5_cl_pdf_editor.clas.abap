@@ -463,7 +463,7 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_json        TYPE string.
     "! the values the dialog Sample values was opened with: what differs was typed
     DATA mt_sample_base TYPE ty_t_value.
-    "! what waits for the user's yes: NEW or SAMPLE_OPEN
+    "! what waits for the user's yes: NEW, SAMPLE_OPEN or PASTE
     DATA mv_confirm     TYPE string.
     "! the copied elements: they stay when another form is opened
     DATA mt_clip        TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_element.
