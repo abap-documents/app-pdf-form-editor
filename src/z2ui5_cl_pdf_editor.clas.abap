@@ -5250,8 +5250,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDIF.
     ls_from = mt_element[ mv_selected ].
 
-    " what a text, a barcode and a table have in common with it; a line
-    " and a box take the colour
+    " what a text, a barcode, a table and HTML have in common with it - the
+    " alignment only from text to text; a line and a box take the colour
     lt_index = marked( ).
     LOOP AT lt_index INTO lv_index.
       IF lv_index = mv_selected.
