@@ -5,9 +5,9 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     " The editor of a PDF form (zabapdoc_cl_adoc_pdf_form=>ty_s_form): the elements
     " of the form on the left, the properties of the selected one in the
     " middle, the printout on the right. Every change renders the form
-    " again. A form that names a data class (zabapdoc_if_adoc_pdf_data) is printed
-    " with the sample values of that class, and its fields are offered for
-    " a click; without one the placeholders show.
+    " again. The form is printed with sample values for what the class in
+    " the code editor declares, and its fields are offered for a click;
+    " without a class the placeholders show.
     "
     " A form with the absolute layout (zabapdoc_cl_adoc_pdf_form=>ty_s_form-absolute)
     " is drawn instead: the third pane is then a canvas, the control
@@ -463,10 +463,8 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_json        TYPE string.
     "! the values the dialog Sample values was opened with: what differs was typed
     DATA mt_sample_base TYPE ty_t_value.
-    "! what waits for the user's yes: NEW or SAMPLE_OPEN
+    "! what waits for the user's yes: NEW, SAMPLE_OPEN or PASTE
     DATA mv_confirm     TYPE string.
-    "! the column of the selected table the dialog of its barcode is open for
-    DATA mv_column      TYPE i.
     "! the copied elements: they stay when another form is opened
     DATA mt_clip        TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_element.
     "! the form the dialog Samples has selected
@@ -5252,8 +5250,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ENDIF.
     ls_from = mt_element[ mv_selected ].
 
-    " what a text, a barcode and a table have in common with it; a line
-    " and a box take the colour
+    " what a text, a barcode, a table and HTML have in common with it - the
+    " alignment only from text to text; a line and a box take the colour
     lt_index = marked( ).
     LOOP AT lt_index INTO lv_index.
       IF lv_index = mv_selected.
@@ -5654,7 +5652,6 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     IF index < 1 OR index > lines( mt_column ).
       RETURN.
     ENDIF.
-    mv_column = index.
     mv_popup = abap_true.
     " the row of the bound columns the dialog works on
     lv_row = replace( val  = client->_bind( mt_column )
