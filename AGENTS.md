@@ -345,7 +345,7 @@ browser and routes the page's requests into it.
 - **Never RETURNING together with EXPORTING or CHANGING** in one method: bad style, and it
   does not compile before 7.40 - the downport to the branch `702` leaves it as it is.
   abaplint's `mix_returning` refuses it; a method that hands back more than one thing exports
-  all of it (`type_of`).
+  all of it (`font_parts`, `page_size`).
 - **`zabapdoc_cl_adoc_pdf_source` reads declarations, not ABAP.** It cuts the public section into
   statements (a period or a quotation mark inside a literal does not count, a chain is its
   parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. A type of the
