@@ -39,10 +39,11 @@ named. The newer syntax (inline declarations, `VALUE #( )`, `NEW`, table express
 
 This repository holds the editor and its samples, nothing else. **The PDF engine, the form and
 the barcodes are [abap-documents/abap-pdf](https://github.com/abap-documents/abap-pdf)'s**, installed next
-to this addon, and the editor names them directly: `zabapdoc_cl_adoc_pdf*`,
-`zabapdoc_if_adoc_pdf_data`, `zabapdoc_if_adoc_pdf_font`. For the few system calls of its
-own (`conv_encode_x_base64`, `conv_decode_x_base64`, `rtti_get_ref_type_name`) and for the
-exception it uses abap-pdf's copies too: `zabapdoc_cl_adoc_pdf_context`,
+to this addon, and the editor names them directly: `zabapdoc_cl_adoc_pdf*` and
+`zabapdoc_if_adoc_pdf_data`. For the few system calls of its own (`conv_encode_x_base64`,
+`conv_decode_x_base64`, `conv_get_string_by_xstring`, `conv_get_xstring_by_string`,
+`rtti_get_ref_type_name`, `rtti_get_type_kind`) and for the exception it uses abap-pdf's
+copies too: `zabapdoc_cl_adoc_pdf_context`,
 `zabapdoc_cx_adoc_pdf_error`. The editor needs no other utility repository. (Until 2026-11
 the classes were copies here, then in ui-toolkit as `z2ui5_cl_utk_pdf*`.)
 
@@ -345,7 +346,7 @@ browser and routes the page's requests into it.
 - **Never RETURNING together with EXPORTING or CHANGING** in one method: bad style, and it
   does not compile before 7.40 - the downport to the branch `702` leaves it as it is.
   abaplint's `mix_returning` refuses it; a method that hands back more than one thing exports
-  all of it (`type_of`).
+  all of it (`font_parts`, `page_size`).
 - **`zabapdoc_cl_adoc_pdf_source` reads declarations, not ABAP.** It cuts the public section into
   statements (a period or a quotation mark inside a literal does not count, a chain is its
   parts) and knows `DATA`, `TYPES`, `BEGIN OF`, `END OF`, `TABLE OF`, `REF TO`. A type of the
