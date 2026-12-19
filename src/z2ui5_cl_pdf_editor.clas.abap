@@ -5,9 +5,9 @@ CLASS z2ui5_cl_pdf_editor DEFINITION PUBLIC.
     " The editor of a PDF form (zabapdoc_cl_adoc_pdf_form=>ty_s_form): the elements
     " of the form on the left, the properties of the selected one in the
     " middle, the printout on the right. Every change renders the form
-    " again. A form that names a data class (zabapdoc_if_adoc_pdf_data) is printed
-    " with the sample values of that class, and its fields are offered for
-    " a click; without one the placeholders show.
+    " again. The form is printed with sample values for what the class in
+    " the code editor declares, and its fields are offered for a click;
+    " without a class the placeholders show.
     "
     " A form with the absolute layout (zabapdoc_cl_adoc_pdf_form=>ty_s_form-absolute)
     " is drawn instead: the third pane is then a canvas, the control
