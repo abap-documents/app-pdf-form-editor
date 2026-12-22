@@ -1,7 +1,7 @@
 {
   "abap2UI5": {
     "url": "https://github.com/abap2UI5/abap2UI5",
-    "commit": "40cbf3c579e4ad7acddecd17ff949967aee313d0"
+    "commit": "24a7703b76542c03cdf1b88826843f39f2b34adf"
   },
   "custom-controls": {
     "url": "https://github.com/abap2UI5-addons/custom-controls",
@@ -9,6 +9,6 @@
   },
   "abap-pdf": {
     "url": "https://github.com/abap-documents/abap-pdf",
-    "commit": "f759d2a5da5d991dc06522f063ae2de7c6318c90"
+    "commit": "e4b918752381bdd4ea283829914822ae45dd4fc0"
   }
 }
