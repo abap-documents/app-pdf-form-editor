@@ -300,3 +300,9 @@ GS1 Company Prefix of the company that prints it.
   standard fonts lack, and for PDF/A), not the font of an element.
 
 [Document Studio](https://abap-documents.github.io/app-document-studio/) · [All document tools](https://abap-documents.github.io/docs/get-started/apps.html)
+
+## 0.2.0
+
+Align the form editor with the PDF release that adds selected page assembly and tagged structure checks.
+
+
