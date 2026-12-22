@@ -48,7 +48,7 @@ jobs:
     # in this repository only, never in a fork; after a workflow_run only
     # when that run published its branch
     if: >-
-      github.repository == 'abap2UI5-addons/app-pdf-form-editor'
+      github.repository == 'abap-documents/app-pdf-form-editor'
       && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 45
