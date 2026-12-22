@@ -979,6 +979,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `target`  v = `_blank`
             )->a( n = `tooltip` v = `The PDF engine of the editor on GitHub` ).
 
+    bar->tag( `Link`
+        )->a( n = `text`   v = `Studio`
+        )->a( n = `href`   v = `https://abap-documents.github.io/app-document-studio/`
+        )->a( n = `target` v = `_blank` ).
+    bar->tag( `Link`
+        )->a( n = `text`   v = `Docs`
+        )->a( n = `href`   v = `https://abap-documents.github.io/docs/abap-pdf/editor.html`
+        )->a( n = `target` v = `_blank` ).
+
     " the draft of the last session: read when the first view is drawn, and
     " handed over as the argument of the event. Only then - a view drawn
     " again would read the draft before the one the event just stored has
