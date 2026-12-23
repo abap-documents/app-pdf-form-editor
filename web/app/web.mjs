@@ -327,6 +327,12 @@ try {
   document.open();
   document.write(html);
   document.close();
+  const mode = document.createElement('a');
+  mode.href = './dynamic.html';
+  mode.textContent = 'Dynamic layout';
+  mode.title = 'Open a separate flowing layout. Export your fixed form first.';
+  mode.style.cssText = 'position:fixed;right:12px;bottom:8px;z-index:10;background:#13594e;color:white;padding:6px 12px;border-radius:20px;font:14px system-ui';
+  document.body.append(mode);
 } catch (error) {
   console.error(error);
   document.body.textContent = "abap2UI5 boot failed: " + (error?.message || error);

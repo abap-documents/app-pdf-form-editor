@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dynamic layout · PDF form editor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#16343b;background:#eef3f2;font:16px/1.5 system-ui}header{background:#113a41;color:white;padding:1rem 4vw}header a{color:white}header strong{margin-right:2rem}main{display:grid;grid-template-columns:minmax(18rem,2fr) 3fr;gap:2rem;padding:2vw 4vw}h1{font-size:1.75rem;margin:.5rem 0}article,details{padding:.75rem;border-radius:.65rem;background:white;margin:.6rem 0}article{border-left:4px solid #19786d}article[draggable]{cursor:grab}input,textarea,button,select{font:inherit;max-width:100%;padding:.4rem;border:1px solid #aebdbb;border-radius:.4rem;margin:.18rem}textarea{width:98%;font:15px/1.45 monospace}button,summary{cursor:pointer}button{background:white;color:#114640}button:hover,button.primary{color:white;background:#12675b}iframe{width:100%;height:65vh;background:white;border:1px solid #cededb;box-shadow:0 6px 24px #18494112}aside{position:sticky;top:.7rem;align-self:start}a{color:#156452;margin-right:.8rem}#downloads a{display:inline-block;padding:.5rem}output{display:block;color:#852337}small{display:block} @media(max-width:850px){main{display:block}aside{position:static}}
+</style>
+<header><strong>PDF form editor / Dynamic layout</strong><a href="./?app_start=z2ui5_cl_pdf_editor">Fixed layout</a><a href="/app-document-studio/projects.html">Studio</a></header>
+<main><section><h1>Design a document</h1>
+<p>Drag blocks to reorder or use the arrow buttons. Use {field} for a value and | between table columns.</p>
+<details><summary>Data and branding</summary>
+<label>Sample JSON<textarea rows="9" id="data"></textarea></label>
+<label>Color<input type="color" id="color" value="#165950"></label>
+<label>Font<select id="font"><option>Sans</option><option>Serif</option></select></label>
+<label>Logo (PNG)<input type="file" id="logo" accept="image/png"></label><button id="clear">Remove logo</button></details>
+<div id="blocks"></div>
+<label>Block<select id="type"><option>Heading</option><option>Paragraph</option><option>Table</option><option>Page break</option></select></label><button id="add">Add block</button>
+<details><summary>Save and reuse</summary><button id="save">Save locally</button><button id="load">Restore</button>
+<label>Import layout JSON<input type="file" id="import" accept=".json"></label></details>
+</section>
+<aside><h2>Live preview</h2><p>HTML preview. Check the PDF for final pagination. Use fixed layout for exact coordinates, barcodes and Adobe forms.</p>
+<iframe sandbox title="Layout preview"></iframe>
+<output role="status"></output><button class="primary" id="render">Generate files</button><button id="return" hidden>Return PDF to Studio</button><div id="downloads"></div><a href="layout-notices.txt">Licenses</a></aside></main>
+<script type="module" src="dynamic.js"></script></html>

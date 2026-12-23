@@ -1,0 +1,89 @@
+import {render} from './layout.js';
+const $=id=>document.getElementById(id);
+const status=t=>document.querySelector('output').textContent=t;
+const run=fn=>async()=>{try{await fn()}catch(e){status(e.message)}};
+const project=JSON.parse(sessionStorage.getItem('adoc.design.input')||'null');
+const linked=project?.expires>Date.now()&&location.search.includes('studio');
+$('return').hidden=!linked;
+$('data').value=JSON.stringify(linked?project.data:{number:'INV-42',buyer:'Example AG',items:[{name:'Pump',qty:2},{name:'Valve',qty:3}],terms:'Due within 30 days'},null,2);
+let blocks=[{kind:'Heading',text:'Document {number}'},{kind:'Paragraph',text:'Prepared for {buyer}'},{kind:'Table',text:'Item|Quantity',fields:'name|qty',list:'items'},{kind:'Paragraph',text:'{terms}',when:'terms'}];
+let logo='',version=0,urls=[],drag;
+if(linked){$('color').value=project.color;if(project.logo?.startsWith('data:image/png;'))logo=project.logo}
+function model(){
+ const data=JSON.parse($('data').value);
+ const field=(obj,k)=>{if(!Object.hasOwn(obj,k))throw Error('Missing field '+k);return String(obj[k])};
+ const result=[];let page=false;
+ for(const b of blocks){
+  if(b.when&&(!Object.hasOwn(data,b.when)||!data[b.when]))continue;
+  if(b.kind==='Page break'){page=true;continue}
+  const text=b.text.replace(/\{(\w+)\}/g,(_,k)=>field(data,k));
+  if(b.kind==='Table'){
+   const rows=data[b.list];if(!Array.isArray(rows)||rows.length>300)throw Error('Choose an array of up to 300 rows');
+   result.push({kind:'header',cells:text.split('|'),page_break:page});
+   for(const row of rows)result.push({kind:'row',cells:b.fields.split('|').map(k=>field(row,k.trim()))});
+  }else result.push({kind:b.kind.toLowerCase(),content:text,page_break:page});
+  page=false;
+ }
+ return result;
+}
+const snapshot=()=>JSON.stringify({schema:1,blocks,color:$('color').value,font:$('font').value,logo},null,2);
+function restore(raw){
+ const x=JSON.parse(raw);
+ if(x.schema!==1||!Array.isArray(x.blocks)||x.blocks.length>80||x.blocks.some(b=>!['Heading','Table','Paragraph','Page break'].includes(b.kind)))throw Error('Invalid layout');
+ blocks=x.blocks;logo=x.logo||'';$('font').value=x.font;$('color').value=x.color;list();
+}
+function list(){
+ $('blocks').replaceChildren();
+ blocks.forEach((b,i)=>{
+  const el=document.createElement('article');el.draggable=true;
+  const title=document.createElement('strong');title.textContent=b.kind+' ';el.append(title);
+  function move(from,to){if(to<0||to>=blocks.length||!Number.isInteger(from))return;blocks.splice(to,0,blocks.splice(from,1)[0]);list()}
+  el.ondragstart=()=>drag=i;el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();move(drag,i);drag=null};
+  for(const [label,fn] of [['↑',()=>move(i,i-1)],['↓',()=>move(i,i+1)],['Remove',()=>{blocks.splice(i,1);list()}]]){
+   const button=document.createElement('button');button.textContent=label;button.setAttribute('aria-label',label+' '+b.kind+' '+(i+1));button.onclick=fn;el.append(button);
+  }
+  function input(k,label){
+   const node=document.createElement('label'),field=document.createElement(k==='text'?'textarea':'input');
+   node.textContent=label;field.value=b[k]||'';field.oninput=()=>{b[k]=field.value;refresh()};node.append(field);el.append(node);
+  }
+  if(b.kind!=='Page break')input('text',b.kind==='Table'?'Column labels':'Text');
+  if(b.kind==='Table'){input('list','Array');input('fields','Row fields')}
+  input('when','Show if field has a value ');$('blocks').append(el);
+ });
+ refresh();
+}
+function refresh(){
+ version++;urls.forEach(URL.revokeObjectURL);urls=[];$('downloads').replaceChildren();status('');
+ clearTimeout(refresh.timer);refresh.timer=setTimeout(run(()=>generate(false)),260);
+}
+function download(name,data){
+ const a=document.createElement('a');a.textContent=name;a.download=name;
+ a.href=URL.createObjectURL(new Blob([data]));urls.push(a.href);$('downloads').append(a);
+}
+async function generate(exporting,back=false){
+ const id=version,items=model();
+ const files=await render(items,{color:$('color').value.slice(1),serif:$('font').value==='Serif',logo:logo?Uint8Array.from(atob(logo.split(',')[1]),c=>c.charCodeAt(0)):undefined});
+ if(id!==version)return;
+ document.querySelector('iframe').srcdoc=new TextDecoder().decode(files.html);
+ if(!exporting)return;
+ $('downloads').replaceChildren();
+ for(const [ext,data] of Object.entries(files))download('document.'+ext,data);
+ download('layout.json',snapshot());
+ const quote=s=>"'"+s.replaceAll("'","''").replace(/[\r\n]/g,' ')+"'";
+ const code=['DATA blocks TYPE zabapdoc_cl_adoc_layout=>ty_blocks.',...items.map(b=>'APPEND VALUE #( kind = '+quote(b.kind)+(b.page_break?' page_break = abap_true':'')+(b.cells?' cells = VALUE #( '+b.cells.map(s=>'( '+quote(s)+' )').join(' ')+' )':' content = '+quote(b.content))+' ) TO blocks.'),'DATA(valid) = zabapdoc_cl_adoc_layout=>valid( blocks ).'];
+ download('blocks.abap',code.join('\n'));status('Files ready');
+ if(back){
+  if(!linked||project.expires<Date.now())throw Error('Studio session expired');
+  const db=await new Promise((ok,fail)=>{const r=indexedDB.open('adoc.designer',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)});
+  await new Promise((ok,fail)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(new File([files.pdf],'design.pdf'),project.id);tx.oncomplete=ok;tx.onabort=()=>fail(tx.error)});
+  db.close();location.assign('/app-document-studio/projects.html?design='+encodeURIComponent(project.id));
+ }
+}
+$('add').onclick=()=>{blocks.push({kind:$('type').value,text:'New block',list:'items',fields:'name'});list()};
+$('logo').onchange=run(async()=>{const f=$('logo').files[0];if(!f||f.size>300000)throw Error('PNG up to 300 KB');const reader=new FileReader();reader.onload=()=>{logo=reader.result;refresh()};reader.readAsDataURL(f)});
+$('clear').onclick=()=>{logo='';refresh()};
+$('save').onclick=run(()=>{localStorage.setItem('adoc.layout',snapshot());status('Saved locally')});
+$('load').onclick=run(()=>restore(localStorage.getItem('adoc.layout')));
+$('import').onchange=run(async()=>{const file=$('import').files[0];if(file.size>600000)throw Error('File too large');restore(await file.text())});
+for(const k of ['data','font','color'])$(k).oninput=refresh;
+$('render').onclick=run(()=>generate(true));$('return').onclick=run(()=>generate(true,true));list();
