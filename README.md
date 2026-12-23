@@ -306,3 +306,9 @@ GS1 Company Prefix of the company that prints it.
 Align the form editor with the PDF release that adds selected page assembly and tagged structure checks.
 
 
+
+## Dynamic layout
+
+[Open the dynamic mode](https://abap-documents.github.io/app-pdf-form-editor/dynamic.html) for flowing summaries in PDF, Word and HTML. Edit the JSON data, bind {fields}, repeat table rows, set a visibility field, move blocks and add page breaks. Save a reusable JSON layout separately from the sample data. The ABAP download constructs resolved abap-layout blocks. Rendering runs in the browser. The preview shows HTML and pagination varies by format.
+
+Use the original fixed mode for precise placement, barcode elements, XDP import and existing ABAP form classes. Export before switching modes. Fixed form XML and dynamic JSON are separate schemas. Open dynamic mode from Studio to return a PDF attachment to your project.

@@ -7,9 +7,9 @@
     "build": "npm run build:runtime && npm run build:transpile && npm run build:web",
     "build:runtime": "node scripts/runtime.mjs",
     "build:transpile": "node scripts/transpile.mjs",
-    "build:web": "webpack --mode production",
+    "build:web": "webpack --mode production && node scripts/dynamic.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node scripts/smoke.mjs"
+    "test": "node scripts/dynamic-test.mjs && node scripts/smoke.mjs"
   },
   "license": "MIT",
   "devDependencies": {
