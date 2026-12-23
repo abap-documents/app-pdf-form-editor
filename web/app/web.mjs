@@ -325,14 +325,9 @@ try {
   // document replacement; the written page boots UI5 from the CDN and runs
   // onInitComponent with the preload of all frontend modules.
   document.open();
-  document.write(html);
+  const mode = '<a href="./dynamic.html" title="Export your fixed form before switching" style="position:fixed;right:12px;bottom:8px;z-index:10;background:#13594e;color:white;padding:6px 12px;border-radius:20px;font:14px system-ui">Dynamic layout</a>';
+  document.write(html.replace(/<\/body>/i, mode + '</body>'));
   document.close();
-  const mode = document.createElement('a');
-  mode.href = './dynamic.html';
-  mode.textContent = 'Dynamic layout';
-  mode.title = 'Open a separate flowing layout. Export your fixed form first.';
-  mode.style.cssText = 'position:fixed;right:12px;bottom:8px;z-index:10;background:#13594e;color:white;padding:6px 12px;border-radius:20px;font:14px system-ui';
-  document.body.append(mode);
 } catch (error) {
   console.error(error);
   document.body.textContent = "abap2UI5 boot failed: " + (error?.message || error);
