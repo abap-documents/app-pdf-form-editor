@@ -3793,7 +3793,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
     temp75-font = `Helvetica`.
     temp75-size = 8.
     temp75-color = `666666`.
-    temp75-text = `Hauptstrasse 1 - 69190 Walldorf - +49 6227 000000 - www.example.com`.
+    temp75-text = `1 Main Street - 69190 Walldorf - +49 6227 000000 - www.example.com`.
     INSERT temp75 INTO TABLE temp74.
     CLEAR temp75.
     temp75-type = zabapdoc_cl_adoc_pdf_form=>cs_type-line.
