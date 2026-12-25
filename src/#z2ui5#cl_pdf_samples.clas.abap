@@ -2912,7 +2912,7 @@ CLASS /z2ui5/cl_pdf_samples IMPLEMENTATION.
           font = `Helvetica`
           size = 8
           color = `666666`
-          text = `Hauptstrasse 1 - 69190 Walldorf - +49 6227 000000 - www.example.com` )
+          text = `1 Main Street - 69190 Walldorf - +49 6227 000000 - www.example.com` )
         ( type = zabapdoc_cl_adoc_pdf_form=>cs_type-line
           name = `Rule`
           x = 25
