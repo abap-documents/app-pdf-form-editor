@@ -29,7 +29,13 @@ function model(){
 const snapshot=()=>JSON.stringify({schema:1,blocks,color:$('color').value,font:$('font').value,logo},null,2);
 function restore(raw){
  const x=JSON.parse(raw);
- if(x.schema!==1||!Array.isArray(x.blocks)||x.blocks.length>80||x.blocks.some(b=>!['Heading','Table','Paragraph','Page break'].includes(b.kind)))throw Error('Invalid layout');
+ const text=v=>typeof v==='string',optional=v=>v==null||text(v);
+ // every block needs the texts its kind is drawn from: a block without them fails at each refresh
+ if(!x||x.schema!==1||!Array.isArray(x.blocks)||x.blocks.length>80||
+  x.blocks.some(b=>!b||!['Heading','Table','Paragraph','Page break'].includes(b.kind)||!optional(b.when)||
+   (b.kind==='Page break'?!optional(b.text):!text(b.text))||(b.kind==='Table'&&(!text(b.list)||!text(b.fields))))||
+  !['Sans','Serif'].includes(x.font)||!/^#[0-9a-f]{6}$/i.test(x.color)||!optional(x.logo)||
+  (x.logo&&!/^data:[^,]*;base64,[A-Za-z0-9+/]+=*$/.test(x.logo)))throw Error('Invalid layout');
  blocks=x.blocks;logo=x.logo||'';$('font').value=x.font;$('color').value=x.color;list();
 }
 function list(){
@@ -69,8 +75,15 @@ async function generate(exporting,back=false){
  $('downloads').replaceChildren();
  for(const [ext,data] of Object.entries(files))download('document.'+ext,data);
  download('layout.json',snapshot());
- const quote=s=>"'"+s.replaceAll("'","''").replace(/[\r\n]/g,' ')+"'";
- const code=['DATA blocks TYPE zabapdoc_cl_adoc_layout=>ty_blocks.',...items.map(b=>'APPEND VALUE #( kind = '+quote(b.kind)+(b.page_break?' page_break = abap_true':'')+(b.cells?' cells = VALUE #( '+b.cells.map(s=>'( '+quote(s)+' )').join(' ')+' )':' content = '+quote(b.content))+' ) TO blocks.'),'DATA(valid) = zabapdoc_cl_adoc_layout=>valid( blocks ).'];
+ // ABAP takes no source line over 255 characters: a text goes into pieces of 100
+ // joined with &&, as string literals so that a blank at the end of a piece stays,
+ // and every cell of a row gets its own line.
+ const quote=s=>{
+  const text=s.replace(/[\r\n]/g,' '),parts=[];
+  for(let i=0;i<text.length||!parts.length;i+=100)parts.push('`'+text.slice(i,i+100).replaceAll('`','``')+'`');
+  return parts.join(' &&\n  ');
+ };
+ const code=['DATA blocks TYPE zabapdoc_cl_adoc_layout=>ty_blocks.',...items.map(b=>"APPEND VALUE #( kind = '"+b.kind+"'"+(b.page_break?' page_break = abap_true':'')+(b.cells?' cells = VALUE #('+b.cells.map(s=>'\n  ( '+quote(s)+' )').join('')+' )':' content =\n  '+quote(b.content))+' ) TO blocks.'),'DATA(valid) = zabapdoc_cl_adoc_layout=>valid( blocks ).'];
  download('blocks.abap',code.join('\n'));status('Files ready');
  if(back){
   if(!linked||project.expires<Date.now())throw Error('Studio session expired');
@@ -83,7 +96,7 @@ $('add').onclick=()=>{blocks.push({kind:$('type').value,text:'New block',list:'i
 $('logo').onchange=run(async()=>{const f=$('logo').files[0];if(!f||f.size>300000)throw Error('PNG up to 300 KB');const reader=new FileReader();reader.onload=()=>{logo=reader.result;refresh()};reader.readAsDataURL(f)});
 $('clear').onclick=()=>{logo='';refresh()};
 $('save').onclick=run(()=>{localStorage.setItem('adoc.layout',snapshot());status('Saved locally')});
-$('load').onclick=run(()=>restore(localStorage.getItem('adoc.layout')));
+$('load').onclick=run(()=>{const raw=localStorage.getItem('adoc.layout');if(!raw)throw Error('No layout saved in this browser');restore(raw)});
 $('import').onchange=run(async()=>{const file=$('import').files[0];if(file.size>600000)throw Error('File too large');restore(await file.text())});
 for(const k of ['data','font','color'])$(k).oninput=refresh;
 $('render').onclick=run(()=>generate(true));$('return').onclick=run(()=>generate(true,true));list();
