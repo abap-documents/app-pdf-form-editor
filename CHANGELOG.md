@@ -38,6 +38,8 @@ Dynamic layout page:
 - An empty field (`null`) prints nothing. It printed `null`.
 - The same logo can be chosen again after `Remove logo`.
 
+Built with abap-pdf 0.11.1 and abap-layout 0.3.1.
+
 ## 0.3.1
 
 - `Sample values` takes JSON that begins with a line end or a tab. It was refused as "no JSON object".
