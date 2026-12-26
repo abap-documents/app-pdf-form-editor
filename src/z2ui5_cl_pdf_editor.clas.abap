@@ -5456,6 +5456,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ls_problem-text = |The condition { to_upper( ls_unknown-name ) } names no field of the class|.
         WHEN zabapdoc_cl_adoc_pdf_form=>cs_part-block.
           ls_problem-text = |There is no block { ls_unknown-name }|.
+          " a block inside a block is not printed, though there is one of that name
+          READ TABLE mt_element INDEX ls_unknown-element ASSIGNING <element>.
+          IF sy-subrc = 0 AND <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+            ls_problem-text = |A block inside the block { ls_unknown-name } is not printed|.
+          ENDIF.
         WHEN OTHERS.
           ls_problem-text = |\{{ to_upper( ls_unknown-name ) }\} is no field of the class|.
       ENDCASE.

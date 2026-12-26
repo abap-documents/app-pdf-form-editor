@@ -8,6 +8,8 @@ Dynamic layout page:
 - Restore says "No layout saved in this browser" when there is none. It showed "Cannot read properties of null (reading 'schema')".
 - A layout file whose blocks lack their texts, or with an unknown font, color or logo, is refused as "Invalid layout". It was taken, and every refresh then failed with "Cannot read properties of undefined (reading 'replace')" until the page was reloaded.
 
+Built with abap-pdf 0.11.0: an empty barcode no longer ends the preview, and a tab or a zero-width space no longer prints as `?`. The list of problems names a block inside a block, which is not printed.
+
 ## 0.3.0
 
 Add dynamic data-bound layouts to the existing browser designer with PDF, Word, HTML, JSON and ABAP block export. Keep the fixed form editor and XDP workflow.
