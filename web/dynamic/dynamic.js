@@ -13,18 +13,19 @@ let logo='',version=0,urls=[],drag;
 if(linked){$('color').value=project.color;if(project.logo?.startsWith('data:image/png;'))logo=project.logo}
 function model(){
  const data=JSON.parse($('data').value);
- const field=(obj,k)=>{if(!Object.hasOwn(obj,k))throw Error('Missing field '+k);return String(obj[k])};
+ const field=(obj,k)=>{if(!Object.hasOwn(obj,k))throw Error('Missing field '+k);return String(obj[k]??'')};
  const result=[];let page=false;
  for(const b of blocks){
   // the number 0 is a value: only a missing or empty field and false hide the block
   if(b.when&&(!Object.hasOwn(data,b.when)||[null,'',false].includes(data[b.when])))continue;
   if(b.kind==='Page break'){page=true;continue}
-  const text=b.text.replace(/\{(\w+)\}/g,(_,k)=>field(data,k));
+  const fill=text=>text.replace(/\{(\w+)\}/g,(_,k)=>field(data,k));
   if(b.kind==='Table'){
+   // the labels are cut before a value comes in: it may have a | of its own
    const rows=data[b.list];if(!Array.isArray(rows)||rows.length>300)throw Error('Choose an array of up to 300 rows');
-   result.push({kind:'header',cells:text.split('|'),page_break:page});
+   result.push({kind:'header',cells:b.text.split('|').map(fill),page_break:page});
    for(const row of rows)result.push({kind:'row',cells:b.fields.split('|').map(k=>field(row,k.trim()))});
-  }else result.push({kind:b.kind.toLowerCase(),content:text,page_break:page});
+  }else result.push({kind:b.kind.toLowerCase(),content:fill(b.text),page_break:page});
   page=false;
  }
  return result;
@@ -79,11 +80,20 @@ async function generate(exporting,back=false){
  for(const [ext,data] of Object.entries(files))download('document.'+ext,data);
  download('layout.json',snapshot());
  // ABAP takes no source line over 255 characters: a text goes into pieces of 100
- // joined with &&, as string literals so that a blank at the end of a piece stays,
+ // joined with &&, as string literals so that a blank at the end of a piece stays;
+ // a literal holds no line break, so that is a constant between two of them,
  // and every cell of a row gets its own line.
  const quote=s=>{
-  const text=s.replace(/[\r\n]/g,' '),parts=[];
-  for(let i=0;i<text.length||!parts.length;i+=100)parts.push('`'+text.slice(i,i+100).replaceAll('`','``')+'`');
+  const parts=[];
+  s.split(/\r\n|\r|\n/).forEach((text,line)=>{
+   if(line)parts.push('cl_abap_char_utilities=>newline');
+   // a character of two units, as some of CJK are, stays in one piece
+   for(let i=0,end;i<text.length;i=end){
+    end=i+100;if(/[\uD800-\uDBFF]/.test(text[end-1]))end--;
+    parts.push('`'+text.slice(i,end).replaceAll('`','``')+'`');
+   }
+  });
+  if(!parts.length)parts.push('``');
   return parts.join(' &&\n  ');
  };
  const code=['DATA blocks TYPE zabapdoc_cl_adoc_layout=>ty_blocks.',...items.map(b=>"APPEND VALUE #( kind = '"+b.kind+"'"+(b.page_break?' page_break = abap_true':'')+(b.cells?' cells = VALUE #('+b.cells.map(s=>'\n  ( '+quote(s)+' )').join('')+' )':' content =\n  '+quote(b.content))+' ) TO blocks.'),'DATA(valid) = zabapdoc_cl_adoc_layout=>valid( blocks ).'];
@@ -97,7 +107,7 @@ async function generate(exporting,back=false){
 }
 $('add').onclick=run(()=>{if(blocks.length>=limit)throw Error('A layout has up to '+limit+' blocks');blocks.push({kind:$('type').value,text:'New block',list:'items',fields:'name'});list()});
 $('logo').onchange=run(async()=>{const f=$('logo').files[0];if(!f)return;if(f.size>300000)throw Error('PNG up to 300 KB');const reader=new FileReader();reader.onload=()=>{logo=reader.result;refresh()};reader.readAsDataURL(f)});
-$('clear').onclick=()=>{logo='';refresh()};
+$('clear').onclick=()=>{logo='';$('logo').value='';refresh()};
 $('save').onclick=run(()=>{localStorage.setItem('adoc.layout',snapshot());status('Saved locally')});
 $('load').onclick=run(()=>{const raw=localStorage.getItem('adoc.layout');if(!raw)throw Error('No layout saved in this browser');restore(raw)});
 $('import').onchange=run(async()=>{
