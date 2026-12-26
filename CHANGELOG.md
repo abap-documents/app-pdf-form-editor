@@ -7,6 +7,7 @@
 - A drag on the canvas keeps the column titles of a table as they were typed. A `|` in one became a blank.
 - `Declare in the class` is not offered for a name of more than 30 characters, which no attribute can have.
 - Dynamic layout page: closing the file dialog without a file says nothing, where an import said "Cannot read properties of undefined (reading 'size')"; the same layout file can be imported twice; `Add block` stops at the 80 blocks a saved layout is restored with.
+- Dynamic layout page: `Show if field has a value` shows the block for the number 0. It was hidden, as for an empty field.
 - abaplint 2.120.154, with every rule on that fits the code.
 
 ## 0.3.1
