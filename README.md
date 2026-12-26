@@ -2,8 +2,9 @@
 
 [Open the browser editor](https://abap-documents.github.io/app-pdf-form-editor/?app_start=z2ui5_cl_pdf_editor) · [PDF engine](https://github.com/abap-documents/abap-pdf)
 
-A form editor for PDF documents, as an [abap2UI5](https://github.com/abap2UI5/abap2UI5) app - and
-the engine that prints the forms, written in plain ABAP.
+A form editor for PDF documents, as an [abap2UI5](https://github.com/abap2UI5/abap2UI5) app. The
+engine that prints the forms, [abap-pdf](https://github.com/abap-documents/abap-pdf), is written in
+plain ABAP as well and installed next to it.
 
 ![The editor: the elements of the form, the properties of the selected one, the printout](docs/editor.png)
 
@@ -206,7 +207,6 @@ steps:
    [without a system](#the-editor-without-a-system), in the browser.
 6. **The documents of the processes** a form is printed in - sales, finance, the warehouse -
    and what they need: barcodes (Code 128, GS1-128), a logo, a draft that is kept.
-
 7. **A repository of its own** for the engine: [abap-pdf](https://github.com/abap-documents/abap-pdf),
    installed next to this addon (see [The classes](#the-classes)); a fix to it is made there.
 
@@ -281,8 +281,8 @@ GS1 Company Prefix of the company that prints it.
   is in the printout, not as high as its box), a table with three rows of placeholders and
   without its sums, a form from right to left with its tables as they are (the printout
   mirrors them), a block once, a barcode in GS1 data as the plain Code 128 of its
-  digits, and a barcode column as text. Header and footer areas and the background are not on it. A flow form switched to
-  the canvas has the elements of later pages on the first one - an absolute form has one page
+  digits, and a barcode column as text. Header and footer areas and the background are not on it.
+  A flow form switched to the canvas has the elements of later pages on the first one - an absolute form has one page
   to draw on.
 - **Barcodes**: the quiet zone of a barcode element (ten modules left and right) is the
   form's to leave free - a barcode column has it inside its cells. A key of its full length is
@@ -300,12 +300,6 @@ GS1 Company Prefix of the company that prints it.
   standard fonts lack, and for PDF/A), not the font of an element.
 
 [Document Studio](https://abap-documents.github.io/app-document-studio/) · [All document tools](https://abap-documents.github.io/docs/get-started/apps.html)
-
-## 0.2.0
-
-Align the form editor with the PDF release that adds selected page assembly and tagged structure checks.
-
-
 
 ## Dynamic layout
 

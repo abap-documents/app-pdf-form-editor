@@ -35,5 +35,20 @@ try{
   assert.equal(await p.locator('article').count(),4);
   await p.click('#render');await p.getByText('Files ready',{exact:true}).waitFor({timeout:15000});
  }
+ // The same file is read again, and a file dialog that was left without one changes nothing.
+ const good={name:'layout.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema:1,blocks:[{kind:'Heading',text:'Imported'}],font:'Serif',color:'#112233'}))};
+ for(let i=0;i<2;i++){
+  await p.setInputFiles('#import',good);
+  await p.waitForFunction(()=>document.querySelectorAll('article').length===1);
+  await p.click('#add');assert.equal(await p.locator('article').count(),2);
+ }
+ await p.click('#render');await p.getByText('Files ready',{exact:true}).waitFor({timeout:15000});
+ await p.locator('#import').dispatchEvent('change');await p.locator('#logo').dispatchEvent('change');
+ assert.equal(await p.locator('output').innerText(),'Files ready');
+ // No more blocks than a saved layout is restored with.
+ for(let i=await p.locator('article').count();i<80;i++)await p.click('#add');
+ await p.click('#add');
+ assert.equal(await p.locator('output').innerText(),'A layout has up to 80 blocks');
+ assert.equal(await p.locator('article').count(),80);
  if(process.env.BLOCKS)(await import('node:fs')).writeFileSync(process.env.BLOCKS,code);
 }finally{console.log(await p.locator('output').innerText());await b.close();server.close()}
