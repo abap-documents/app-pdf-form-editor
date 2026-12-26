@@ -28,6 +28,21 @@ try{
  assert.ok(longest<=255,'A line of blocks.abap has '+longest+' characters');
  const paragraph=/kind = 'paragraph' content =([^]*?) \) TO blocks\./.exec(code)[1];
  assert.equal(paragraph.split('&&').map(part=>part.trim().slice(1,-1).replaceAll('``','`')).join(''),long);
+ // A text of the data that has a line break, a null, a | and a character of two UTF-16 units where a literal is cut.
+ const table=n=>p.locator('article:has-text("Table") '+n);
+ await table('textarea').fill('{head}|Quantity');await table('input').nth(1).fill('name|qty');
+ await p.locator('article textarea').nth(1).fill('{buyer}');
+ const address='Example AG\nMain Street 1\n\n'+'x'.repeat(99)+'\u{20BB7}y';
+ await p.fill('#data',JSON.stringify({number:'ABC',head:'A|B',buyer:address,items:[{name:'Pump',qty:null}]}));
+ await p.click('#render');await p.getByText('Files ready',{exact:true}).waitFor({timeout:15000});
+ const file=await p.evaluate(async()=>(await fetch(document.querySelector('#downloads a[download="blocks.abap"]').href)).text());
+ const value=expr=>expr.split('&&').map(part=>part.trim()).map(part=>part==='cl_abap_char_utilities=>newline'?'\n':part.slice(1,-1).replaceAll('``','`')).join('');
+ assert.equal(value(/kind = 'paragraph' content =([^]*?) \) TO blocks\./.exec(file)[1]),address);
+ assert.deepEqual([...file.matchAll(/^  \( ([^]*?) \)/gm)].map(m=>value(m[1])),['A|B','Quantity','Pump','']);
+ // The same logo can be chosen again after it was removed: the browser reports a file only when it is another one.
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
+ await p.setInputFiles('#logo',{name:'logo.png',mimeType:'image/png',buffer:png});await p.locator('#clear').evaluate(e=>e.click());
+ assert.equal(await p.locator('#logo').evaluate(e=>e.value),'');
  // A layout file whose blocks lack their texts is refused; the layout on screen stays.
  for(const broken of [{schema:1,blocks:[{kind:'Heading'}],font:'Sans',color:'#165950'},{schema:1,blocks:[{kind:'Table',text:'Item'}],font:'Sans',color:'#165950'},{schema:1,blocks:[],font:'Comic',color:'red'}]){
   await p.setInputFiles('#import',{name:'layout.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(broken))});

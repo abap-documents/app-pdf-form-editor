@@ -226,7 +226,9 @@ browser and routes the page's requests into it.
   a ticket, what an imported template may bring): the select of the form pane gets an item for
   it while the form has one (`view_form_properties`) - without it the select would put the
   form back onto its first item - and `page_size( )` reads it for `Check`; the canvas draws
-  the page in that size. `Check` does not measure a turned element across the page: it
+  the page in that size. **A value a select shows is in the spelling of its items**
+  (`form_take`, `edit_load`, `columns_load`): the engine reads `a5`, `qr` or `rows` in any
+  case, a select without an item of its key writes its first one back. `Check` does not measure a turned element across the page: it
   stands around its corner.
 - **An image is a PNG, a JPEG or an SVG file** (`zabapdoc_cl_adoc_pdf_svg=>is_svg( )`): an
   SVG is drawn by abap-pdf as lines and fillings, the canvas gets it as
@@ -254,12 +256,16 @@ browser and routes the page's requests into it.
   so no event has to say that it changed something. What was typed or drawn and not sent yet
   is a step too. A sample, an import and the draft start it again (`undo_reset`); `New` and
   the other layout are steps. It keeps `c_undo_steps` steps and `c_undo_bytes` of images and
-  files - it travels with every roundtrip.
+  files - it travels with every roundtrip. **The height of a table on the canvas is no step**:
+  pdfme makes a table as high as its rows and reports that by itself, after every form it is
+  given (`design_measured( )` puts it into the form and into `ms_undo_now`).
 - **The keys are bound by the framework** (`cs_event-keyboard_shortcut`: Ctrl+Z, Ctrl+Y,
   Ctrl+D and their Mac spellings, as the events `UNDO_KEY`, `REDO_KEY`, `DUPLICATE_KEY`) - and
   only while the elements are on screen (`shortcuts( )`): on the tab `Class` and while a dialog
   is open they are freed, because the code editor and a text area have a Ctrl+Z of their own.
-  A dialog says when it closes (`afterClose`, event `POPUP_CLOSED`). **Delete is not bound
+  A dialog says when it closes: Escape by `afterClose` (event `POPUP_CLOSED`), its button by
+  the event `POPUP_CLOSE` - not by the frontend's own `popup_close`, which destroys the dialog
+  without an `afterClose` and leaves the keys off. **Delete is not bound
   for the page**: a key bound there is taken from every input field. It is the list's -
   `KeyPress` of custom-controls listens for it while the focus is in the list (`elements`)
   and raises `DELETE_KEY`: the ticked rows, or the selected element. That control is in
@@ -287,6 +293,8 @@ browser and routes the page's requests into it.
   **While the canvas is on screen nothing is printed at all**: a drag needs no file. The
   printout is then older than the form (`mv_stale`) and is made when the switch goes to
   `Printout` or the file is downloaded - a form that does not print says so only then.
+  The printout of a form that failed is that of an earlier one (`mv_broken`): it stays on
+  screen, and is no file to download.
 - **The data of the preview is `sample( )`**, never `sample_data` directly: the values the
   editor makes for the definition, and over them what the user set in the dialog
   `Sample values` (`mt_sample_set`, by path; of the session, no part of the form or the
@@ -302,6 +310,11 @@ browser and routes the page's requests into it.
 - **A field is inserted in a format** (`placeholder( )`, for the menu next to a text and for
   the tab Fields): `mv_field_format`, and for an amount or a quantity the field of its
   currency or unit (`mv_field_ref`).
+- **A block is known by its name** (`block_key( )`: as the engine compares it, without case and
+  blanks), so no two have the same (`block_name( )`), a renamed one takes its elements along
+  (`element_rename( )`), and so does a copied one (`elements_copy( )`, `element_paste( )`).
+- **A number with decimals is a `StepInput` with `displayValuePrecision` 2** - without it UI5
+  shows and takes whole numbers.
 - **A condition and a block are picked** (`mt_choice_cond`, `mt_choice_block`, built in
   `edit_load`) - a `ComboBox`, because `!FIELD` is typed. A row dropped onto a block
   (`MOVE` with `On`) becomes one of its elements.

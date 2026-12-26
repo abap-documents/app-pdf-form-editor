@@ -145,6 +145,23 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS unknown_names_all_listed  FOR TESTING RAISING cx_static_check.
     METHODS canvas_keeps_column_title FOR TESTING RAISING cx_static_check.
     METHODS delete_key_in_the_list    FOR TESTING RAISING cx_static_check.
+    METHODS broken_form_is_no_download FOR TESTING RAISING cx_static_check.
+    METHODS dates_of_a_json_document  FOR TESTING RAISING cx_static_check.
+    METHODS blocks_have_their_own_names FOR TESTING RAISING cx_static_check.
+    METHODS block_copied_with_its_rows FOR TESTING RAISING cx_static_check.
+    METHODS renamed_block_keeps_its_rows FOR TESTING RAISING cx_static_check.
+    METHODS renamed_class_is_exported FOR TESTING RAISING cx_static_check.
+    METHODS typed_and_closed_is_drafted FOR TESTING RAISING cx_static_check.
+    METHODS other_message_of_the_class FOR TESTING RAISING cx_static_check.
+    METHODS values_in_any_case        FOR TESTING RAISING cx_static_check.
+    METHODS layout_of_a_broken_form   FOR TESTING RAISING cx_static_check.
+    METHODS whole_class_in_the_editor FOR TESTING RAISING cx_static_check.
+    METHODS numbers_have_decimals     FOR TESTING RAISING cx_static_check.
+    METHODS formats_of_both_selects   FOR TESTING RAISING cx_static_check.
+    METHODS canvas_measures_a_table   FOR TESTING RAISING cx_static_check.
+    METHODS keys_after_a_dialog       FOR TESTING RAISING cx_static_check.
+    METHODS new_table_of_the_class    FOR TESTING RAISING cx_static_check.
+    METHODS canvas_to_flow_keeps_blocks FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
     METHODS field_index
@@ -3516,6 +3533,380 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( val   = `SELECT`
                     t_arg = VALUE string_table( ( |{ first_of( zabapdoc_cl_adoc_pdf_form=>cs_type-text ) - 1 }| ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/RTL` ) ).
+  ENDMETHOD.
+
+  METHOD broken_form_is_no_download.
+    " a form that printed once and does not print now: its file is not the
+    " printout of before - the user would take it for the form on screen
+    mo_test->set_model( path = `/MS_EDIT/COLOR`
+                        val  = `red` ).
+    mo_test->event( `APPLY` ).
+    mo_test->event( `DOWNLOAD` ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->response( ) CS `DOWNLOAD_B64_FILE` ) ).
+    cl_abap_unit_assert=>assert_not_initial( mo_test->messages( ) ).
+    " and it is a file again once the form prints
+    mo_test->set_model( path = `/MS_EDIT/COLOR`
+                        val  = `FF0000` ).
+    mo_test->event( `DOWNLOAD` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->response( ) CS `DOWNLOAD_B64_FILE` ) ).
+  ENDMETHOD.
+
+  METHOD dates_of_a_json_document.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    " JSON has no date: a system writes one as 2026-03-01, a time as
+    " 14:05:09, a point in time as both
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = replace( val  = a_class( )
+                                        sub  = |    DATA vbeln   TYPE string.\n|
+                                        with = |    DATA vbeln   TYPE string.\n    DATA erdat   TYPE d.\n| &&
+                                               |    DATA wadat   TYPE d.\n    DATA fkdat   TYPE d.\n    DATA erzet   TYPE t.\n| ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    mo_test->event( `SAMPLE_EDIT` ).
+    mo_test->set_model( path = `/MV_SAMPLE_JSON`
+                        val  = `{ "ERDAT": "2026-03-01", "WADAT": "2026-03-02T00:00:00", "FKDAT": "20260303", "ERZET": "14:05:09" }` ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260301` act = lo_app->mt_value[ path = `ERDAT` ]-value ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260302` act = lo_app->mt_value[ path = `WADAT` ]-value ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260303` act = lo_app->mt_value[ path = `FKDAT` ]-value ).
+    cl_abap_unit_assert=>assert_equals( exp = `140509` act = lo_app->mt_value[ path = `ERZET` ]-value ).
+  ENDMETHOD.
+
+  METHOD blocks_have_their_own_names.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA lt_name TYPE string_table.
+    FIELD-SYMBOLS <element> LIKE LINE OF ls_form-t_element.
+    " an element names its block: two of one name would both print it
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_REPEAT` ).
+    mo_test->event( `ADD_REPEAT` ).
+    mo_test->event( `DUPLICATE` ).
+    mo_test->event( `DUPLICATE` ).
+    mo_test->event( `COPY` ).
+    mo_test->event( `PASTE_ELEMENTS` ).
+    ls_form = form( ).
+    LOOP AT ls_form-t_element ASSIGNING <element>.
+      cl_abap_unit_assert=>assert_false( act = xsdbool( line_exists( lt_name[ table_line = <element>-name ] ) )
+                                         msg = <element>-name ).
+      INSERT <element>-name INTO TABLE lt_name.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( lt_name ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Block` act = lt_name[ 1 ] ).
+  ENDMETHOD.
+
+  METHOD block_copied_with_its_rows.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    " a block and its text, both ticked: the copy is a block with a text of
+    " its own - not a second text in the first one
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_REPEAT` ).
+    mo_test->event( `ADD_TEXT` ).
+    mo_test->event( val   = `MOVE`
+                    t_arg = VALUE string_table( ( `1` ) ( `0` ) ( `On` ) ) ).
+    mo_test->set_model( path = `/MV_MULTI`
+                        val  = abap_true ).
+    mo_test->event( `MULTI` ).
+    mo_test->set_model( path = `/MT_LIST/0/MARK`
+                        val  = abap_true ).
+    mo_test->set_model( path = `/MT_LIST/1/MARK`
+                        val  = abap_true ).
+    mo_test->event( `COPY` ).
+    mo_test->event( `PASTE_ELEMENTS` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = 4 act = lines( ls_form-t_element ) ).
+    " Block, its text, and behind it the copy with its own
+    cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element[ 1 ]-name act = ls_form-t_element[ 2 ]-block ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat act = ls_form-t_element[ 3 ]-type ).
+    cl_abap_unit_assert=>assert_differs( exp = ls_form-t_element[ 1 ]-name act = ls_form-t_element[ 3 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_form-t_element[ 3 ]-name act = ls_form-t_element[ 4 ]-block ).
+
+    " and the same with Duplicate: a block, and one text in each
+    mo_test->event( `UNDO` ).
+    mo_test->set_model( path = `/MT_LIST/0/MARK`
+                        val  = abap_true ).
+    mo_test->set_model( path = `/MT_LIST/1/MARK`
+                        val  = abap_true ).
+    mo_test->event( `MULTI_DUPLICATE` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = 4 act = lines( ls_form-t_element ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Block` act = ls_form-t_element[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Block copy` act = ls_form-t_element[ 2 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Block` act = ls_form-t_element[ 3 ]-block ).
+    cl_abap_unit_assert=>assert_equals( exp = `Block copy` act = ls_form-t_element[ 4 ]-block ).
+  ENDMETHOD.
+
+  METHOD renamed_block_keeps_its_rows.
+    " the block gets a name that says something: its elements stay in it
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_REPEAT` ).
+    mo_test->event( `ADD_TEXT` ).
+    mo_test->event( val   = `MOVE`
+                    t_arg = VALUE string_table( ( `1` ) ( `0` ) ( `On` ) ) ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `0` ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/NAME`
+                        val  = `Items` ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Items` act = element( 1 )-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Items` act = element( 2 )-block ).
+  ENDMETHOD.
+
+  METHOD renamed_class_is_exported.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    DATA lv_code TYPE string.
+    " the class gets another name in the code editor: its implementation,
+    " which is not on screen, is that of the class of this name
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = a_class( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = lo_app->mv_definition
+                                        sub  = `zcl_not_here`
+                                        with = `zcl_other` ) ).
+    mo_test->event( `MODEL` ).
+    lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS `CLASS zcl_other DEFINITION` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS `CLASS zcl_other IMPLEMENTATION.` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `zcl_not_here` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_code CS |  METHOD read.\n    vbeln = `1`.\n  ENDMETHOD.| ) ).
+  ENDMETHOD.
+
+  METHOD typed_and_closed_is_drafted.
+    DATA lv_table TYPE i.
+    DATA ls_table TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element.
+    DATA lo_app TYPE REF TO z2ui5_cl_pdf_editor.
+    " the dialog of a column closed with Escape: what was typed is in the
+    " form, and so it is in the draft a reload brings back
+    lv_table = first_of( zabapdoc_cl_adoc_pdf_form=>cs_type-table ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_table - 1 }| ) ) ).
+    mo_test->event( val   = `COLUMN_MORE`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    mo_test->set_model( path = `/MT_COLUMN/1/SYMBOLOGY`
+                        val  = zabapdoc_cl_adoc_pdf_barcode=>cs_type-qr ).
+    mo_test->event( `POPUP_CLOSED` ).
+    ls_table = element( lv_table ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_pdf_barcode=>cs_type-qr act = ls_table-t_column[ 2 ]-symbology ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->response( ) CS `STORE_DATA` ) ).
+    lo_app = CAST z2ui5_cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lo_app->code( ) act = lo_app->ms_draft-value ).
+    " a tab alone stores nothing
+    mo_test->event( `TAB` ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->response( ) CS `STORE_DATA` ) ).
+  ENDMETHOD.
+
+  METHOD other_message_of_the_class.
+    DATA lv_definition TYPE string.
+    " one message goes and another one comes: the strip above the code says
+    " the one of now
+    lv_definition = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mv_definition.
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `CLASS` ).
+    mo_test->event( `TAB` ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = lv_definition
+                                        sub  = `ENDCLASS.`
+                                        with = `` ) ).
+    mo_test->event( `MODEL` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `ENDCLASS. is missing` ) ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = lv_definition
+                                        sub  = `INTERFACES `
+                                        with = `" ` ) ).
+    mo_test->event( `MODEL` ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_test->view_xml( ) CS `ENDCLASS. is missing` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->view_xml( ) CS `showIcon="true"` ) ).
+  ENDMETHOD.
+
+  METHOD values_in_any_case.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    " the engine reads these in any case, a select has one spelling - and
+    " one that finds no item of its key goes to its first and writes it back
+    mo_test->event( `PASTE` ).
+    mo_test->set_model(
+        path = `/MV_PASTE`
+        val  = `<form version="1"><FORMAT>a5</FORMAT><ORIENTATION>landscape</ORIENTATION><T_ELEMENT>` &&
+               `<item><TYPE>BARCODE</TYPE><TEXT>4711</TEXT><SYMBOLOGY>qr</SYMBOLOGY></item>` &&
+               `<item><TYPE>TABLE</TYPE><SOURCE>T_ITEMS</SOURCE><T_COLUMN><item><NAME>POSNR</NAME><ALIGN>r</ALIGN></item>` &&
+               `<item><NAME>ARKTX</NAME></item></T_COLUMN><OPTIONS><BORDER>rows</BORDER></OPTIONS></item>` &&
+               `<item><TYPE>REPEAT</TYPE><NAME>Rows</NAME><SOURCE>T_ITEMS</SOURCE></item>` &&
+               `<item><TYPE>TEXT</TYPE><TEXT>a</TEXT><ALIGN>c</ALIGN><BLOCK>rows</BLOCK></item></T_ELEMENT></form>` ).
+    mo_test->event( `PASTE_OPEN` ).
+    cl_abap_unit_assert=>assert_equals( exp = `A5` act = mo_test->model( `/MS_HEAD/FORMAT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `L` act = mo_test->model( `/MS_HEAD/ORIENTATION` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `QR` act = mo_test->model( `/MS_EDIT/SYMBOLOGY` ) ).
+    ls_form = form( ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ROWS` act = mo_test->model( `/MS_EDIT/BORDER` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `R` act = mo_test->model( `/MT_COLUMN/0/ALIGN` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `L` act = mo_test->model( `/MT_COLUMN/1/ALIGN` ) ).
+    " an element of a block is offered the fields of its rows
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `3` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `C` act = mo_test->model( `/MS_EDIT/ALIGN` ) ).
+    cl_abap_unit_assert=>assert_true(
+        xsdbool( line_exists( CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->mt_insert[ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-column ] ) ) ).
+    " what is on screen in the one spelling is no change of the form
+    cl_abap_unit_assert=>assert_equals( exp = ls_form act = form( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+  ENDMETHOD.
+
+  METHOD layout_of_a_broken_form.
+    DATA ls_before TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    " a form that does not print cannot be laid out: it stays in the flow
+    " instead of lying on the canvas in one heap
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_BARCODE` ).
+    mo_test->set_model( path = `/MS_EDIT/SYMBOLOGY`
+                        val  = `EAN13` ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = `no digits` ).
+    mo_test->event( `APPLY` ).
+    ls_before = form( ).
+    mo_test->set_model( path = `/MS_HEAD/ABSOLUTE`
+                        val  = abap_true ).
+    mo_test->event( `LAYOUT` ).
+    cl_abap_unit_assert=>assert_not_initial( mo_test->messages( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_before act = form( ) ).
+  ENDMETHOD.
+
+  METHOD canvas_to_flow_keeps_blocks.
+    " on a canvas the place of an element of a block counts from the top of
+    " the block: 2 mm there is not the top of the page
+    mo_test->event( `PASTE` ).
+    mo_test->set_model(
+        path = `/MV_PASTE`
+        val  = `<form version="1"><FORMAT>A4</FORMAT><ABSOLUTE>X</ABSOLUTE><T_ELEMENT>` &&
+               `<item><TYPE>TEXT</TYPE><NAME>Head</NAME><X>20</X><Y>30</Y><TEXT>Head</TEXT></item>` &&
+               `<item><TYPE>REPEAT</TYPE><NAME>Rows</NAME><SOURCE>T_ITEMS</SOURCE><X>20</X><Y>60</Y><H>10</H></item>` &&
+               `<item><TYPE>TEXT</TYPE><NAME>Second</NAME><X>20</X><Y>5</Y><TEXT>b</TEXT><BLOCK>Rows</BLOCK></item>` &&
+               `<item><TYPE>TEXT</TYPE><NAME>First</NAME><X>20</X><Y>1</Y><TEXT>a</TEXT><BLOCK>Rows</BLOCK></item>` &&
+               `<item><TYPE>TEXT</TYPE><NAME>Foot</NAME><X>20</X><Y>200</Y><TEXT>Foot</TEXT></item>` &&
+               `</T_ELEMENT></form>` ).
+    mo_test->event( `PASTE_OPEN` ).
+    mo_test->set_model( path = `/MS_HEAD/ABSOLUTE`
+                        val  = abap_false ).
+    mo_test->event( `LAYOUT` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Head` act = element( 1 )-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Rows` act = element( 2 )-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `First` act = element( 3 )-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Second` act = element( 4 )-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Foot` act = element( 5 )-name ).
+  ENDMETHOD.
+
+  METHOD whole_class_in_the_editor.
+    DATA lv_code TYPE string.
+    " a class is imported, and another one pasted whole into the code
+    " editor: its implementation is the one that is exported, and the only one
+    mo_test->event( `PASTE` ).
+    mo_test->set_model( path = `/MV_PASTE`
+                        val  = a_class( ) ).
+    mo_test->event( `PASTE_OPEN` ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = a_class( )
+                                        sub  = `zcl_not_here`
+                                        with = `zcl_other`
+                                        occ  = 0 ) ).
+    mo_test->event( `MODEL` ).
+    lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lv_code sub = ` IMPLEMENTATION.` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `zcl_not_here` ) ).
+  ENDMETHOD.
+
+  METHOD numbers_have_decimals.
+    DATA lv_xml TYPE string.
+    " a StepInput without a precision shows whole numbers and cuts what is
+    " typed: 8.5 pt was 9, 21.75 mm was 21. Only two numbers are whole ones
+    lv_xml = mo_test->view_xml( ).
+    cl_abap_unit_assert=>assert_equals( exp = count( val = lv_xml sub = `<StepInput` ) - 2
+                                        act = count( val = lv_xml sub = `displayValuePrecision="2"` ) ).
+  ENDMETHOD.
+
+  METHOD formats_of_both_selects.
+    DATA lv_xml TYPE string.
+    " Insert as is on the tab Fields and next to the text, of one value: a
+    " select without an item of its key goes to its first and writes it back
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `FIELDS` ).
+    mo_test->event( `TAB` ).
+    lv_xml = mo_test->view_xml( ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = count( val = lv_xml sub = `key="amount"` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = count( val = lv_xml sub = `key="quantity"` ) ).
+  ENDMETHOD.
+
+  METHOD canvas_measures_a_table.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    " the canvas makes a table as high as its rows are and reports that, right
+    " after the form is on screen and again after every step taken back
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( `DELIVERY_CANVAS` ) ) ).
+    mo_test->set_model( path = `/MT_DESIGN/5/H`
+                        val  = `23.74` ).
+    mo_test->event( `DESIGN` ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `23.74` act = |{ ls_form-t_element[ 6 ]-h }| ).
+
+    " a step, taken back, with a height of the table that is another one
+    mo_test->set_model( path = `/MT_DESIGN/7/Y`
+                        val  = `200` ).
+    mo_test->event( `DESIGN` ).
+    mo_test->event( `UNDO` ).
+    mo_test->set_model( path = `/MT_DESIGN/5/H`
+                        val  = `25` ).
+    mo_test->event( `DESIGN` ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MV_CAN_REDO` ) ).
+    mo_test->event( `REDO` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `200.00` act = |{ ls_form-t_element[ 8 ]-y }| ).
+  ENDMETHOD.
+
+  METHOD keys_after_a_dialog.
+    DATA lt_event TYPE string_table.
+    DATA lv_event TYPE string.
+    DATA lv_response TYPE string.
+    " the button of a dialog closes it by an event: closed by the frontend
+    " alone, nobody would give the form its Ctrl+Z back
+    mo_test->set_model( path = `/MV_TAB`
+                        val  = `ELEMENTS` ).
+    mo_test->event( `TAB` ).
+    lt_event = VALUE #( ( `PASTE` ) ( `CODE` ) ( `CHECK` ) ( `SAMPLES` ) ( `SAMPLE_EDIT` ) ).
+    LOOP AT lt_event INTO lv_event.
+      mo_test->event( lv_event ).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( mo_test->popup_xml( ) CS `POPUP_CLOSE` && `'` )
+                                        msg = lv_event ).
+      mo_test->event( `POPUP_CLOSE` ).
+      lv_response = mo_test->response( ).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( lv_response CS `UNDO_KEY` )
+                                        msg = lv_event ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD new_table_of_the_class.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    DATA lv_definition TYPE string.
+    " a new table prints rows of the class, as a new block and a new barcode
+    " do: its first table with the first two columns, whatever they are called
+    lv_definition = mo_test->model( `/MV_DEFINITION` ).
+    mo_test->set_model( path = `/MV_DEFINITION`
+                        val  = replace( val  = lv_definition
+                                        sub  = `t_items`
+                                        with = `t_lines`
+                                        occ  = 0 ) ).
+    mo_test->event( `MODEL` ).
+    mo_test->event( `NEW` ).
+    mo_test->event( `ADD_TABLE` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = `T_LINES` act = ls_form-t_element[ 1 ]-source ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = lines( ls_form-t_element[ 1 ]-t_column ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `POSNR` act = ls_form-t_element[ 1 ]-t_column[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `MATNR` act = ls_form-t_element[ 1 ]-t_column[ 2 ]-name ).
   ENDMETHOD.
 
 ENDCLASS.
