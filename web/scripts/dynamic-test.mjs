@@ -45,6 +45,13 @@ try{
  await p.click('#render');await p.getByText('Files ready',{exact:true}).waitFor({timeout:15000});
  await p.locator('#import').dispatchEvent('change');await p.locator('#logo').dispatchEvent('change');
  assert.equal(await p.locator('output').innerText(),'Files ready');
+ // "Show if field has a value": 0 is one, a missing or empty field and false are not.
+ await p.setInputFiles('#import',{name:'when.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema:1,blocks:[{kind:'Heading',text:'Always'},...['zero','no','empty','none','missing'].map(when=>({kind:'Paragraph',text:'Shown if '+when,when}))],font:'Sans',color:'#112233'}))});
+ await p.fill('#data',JSON.stringify({zero:0,no:false,empty:'',none:null}));
+ await p.frameLocator('iframe').getByText('Always').waitFor({timeout:15000});
+ await p.click('#render');await p.getByText('Files ready',{exact:true}).waitFor({timeout:15000});
+ assert.deepEqual((await p.frameLocator('iframe').locator('body').innerText()).match(/Shown if \w+/g),['Shown if zero']);
+ await p.fill('#data','{}');
  // No more blocks than a saved layout is restored with.
  for(let i=await p.locator('article').count();i<80;i++)await p.click('#add');
  await p.click('#add');

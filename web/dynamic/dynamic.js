@@ -16,7 +16,8 @@ function model(){
  const field=(obj,k)=>{if(!Object.hasOwn(obj,k))throw Error('Missing field '+k);return String(obj[k])};
  const result=[];let page=false;
  for(const b of blocks){
-  if(b.when&&(!Object.hasOwn(data,b.when)||!data[b.when]))continue;
+  // the number 0 is a value: only a missing or empty field and false hide the block
+  if(b.when&&(!Object.hasOwn(data,b.when)||[null,'',false].includes(data[b.when])))continue;
   if(b.kind==='Page break'){page=true;continue}
   const text=b.text.replace(/\{(\w+)\}/g,(_,k)=>field(data,k));
   if(b.kind==='Table'){
