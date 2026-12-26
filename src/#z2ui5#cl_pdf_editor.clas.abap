@@ -44,27 +44,27 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
 
     TYPES:
       BEGIN OF ty_s_head,
-        name          TYPE string,
-        title         TYPE string,
-        format        TYPE string,
-        orientation   TYPE string,
-        margin_left   TYPE p LENGTH 8 DECIMALS 2,
-        margin_top    TYPE p LENGTH 8 DECIMALS 2,
-        margin_right  TYPE p LENGTH 8 DECIMALS 2,
-        margin_bottom TYPE p LENGTH 8 DECIMALS 2,
-        header        TYPE string,
-        footer        TYPE string,
-        data_class    TYPE string,
-        absolute      TYPE abap_bool,
+        name                TYPE string,
+        title               TYPE string,
+        format              TYPE string,
+        orientation         TYPE string,
+        margin_left         TYPE p LENGTH 8 DECIMALS 2,
+        margin_top          TYPE p LENGTH 8 DECIMALS 2,
+        margin_right        TYPE p LENGTH 8 DECIMALS 2,
+        margin_bottom       TYPE p LENGTH 8 DECIMALS 2,
+        header              TYPE string,
+        footer              TYPE string,
+        data_class          TYPE string,
+        absolute            TYPE abap_bool,
         "! the three parts of the header and footer areas, and of those of the
         "! first page (first_page)
-        header_left   TYPE string,
-        header_center TYPE string,
-        header_right  TYPE string,
-        footer_left   TYPE string,
-        footer_center TYPE string,
-        footer_right  TYPE string,
-        first_page    TYPE abap_bool,
+        header_left         TYPE string,
+        header_center       TYPE string,
+        header_right        TYPE string,
+        footer_left         TYPE string,
+        footer_center       TYPE string,
+        footer_right        TYPE string,
+        first_page          TYPE abap_bool,
         first_header_left   TYPE string,
         first_header_center TYPE string,
         first_header_right  TYPE string,
@@ -73,17 +73,17 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
         first_footer_right  TYPE string,
         "! the space around a paragraph of the flow, in mm, and the lines of
         "! a paragraph kept together at a page break
-        space_before  TYPE p LENGTH 8 DECIMALS 2,
-        space_after   TYPE p LENGTH 8 DECIMALS 2,
-        keep_lines    TYPE i,
-        pdfa          TYPE abap_bool,
+        space_before        TYPE p LENGTH 8 DECIMALS 2,
+        space_after         TYPE p LENGTH 8 DECIMALS 2,
+        keep_lines          TYPE i,
+        pdfa                TYPE abap_bool,
         "! from right to left: the tables mirrored, the texts at the right
-        rtl           TYPE abap_bool,
+        rtl                 TYPE abap_bool,
         "! what the form carries besides its elements, as the editor says it
-        font_info       TYPE string,
-        background_info TYPE string,
-        has_font        TYPE abap_bool,
-        has_background  TYPE abap_bool,
+        font_info           TYPE string,
+        background_info     TYPE string,
+        has_font            TYPE abap_bool,
+        has_background      TYPE abap_bool,
       END OF ty_s_head.
 
     TYPES:
@@ -111,105 +111,105 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
 
     TYPES:
       BEGIN OF ty_s_edit,
-        type       TYPE string,
-        name       TYPE string,
-        fixed      TYPE abap_bool,
-        every_page TYPE abap_bool,
-        x          TYPE p LENGTH 8 DECIMALS 2,
-        y          TYPE p LENGTH 8 DECIMALS 2,
-        w          TYPE p LENGTH 8 DECIMALS 2,
-        h          TYPE p LENGTH 8 DECIMALS 2,
-        text       TYPE string,
-        font       TYPE string,
-        size       TYPE p LENGTH 8 DECIMALS 2,
-        color      TYPE string,
-        align      TYPE string,
-        fill       TYPE string,
-        source     TYPE string,
+        type        TYPE string,
+        name        TYPE string,
+        fixed       TYPE abap_bool,
+        every_page  TYPE abap_bool,
+        x           TYPE p LENGTH 8 DECIMALS 2,
+        y           TYPE p LENGTH 8 DECIMALS 2,
+        w           TYPE p LENGTH 8 DECIMALS 2,
+        h           TYPE p LENGTH 8 DECIMALS 2,
+        text        TYPE string,
+        font        TYPE string,
+        size        TYPE p LENGTH 8 DECIMALS 2,
+        color       TYPE string,
+        align       TYPE string,
+        fill        TYPE string,
+        source      TYPE string,
         "! of an image: what the form carries, as the editor says it
-        image_info TYPE string,
-        condition  TYPE string,
-        block      TYPE string,
-        markup     TYPE abap_bool,
-        angle      TYPE p LENGTH 8 DECIMALS 2,
-        opacity    TYPE p LENGTH 8 DECIMALS 2,
-        radius     TYPE p LENGTH 8 DECIMALS 2,
+        image_info  TYPE string,
+        condition   TYPE string,
+        block       TYPE string,
+        markup      TYPE abap_bool,
+        angle       TYPE p LENGTH 8 DECIMALS 2,
+        opacity     TYPE p LENGTH 8 DECIMALS 2,
+        radius      TYPE p LENGTH 8 DECIMALS 2,
         "! of a line and a box: the length of a dash in mm, 0 for a solid line
-        dash       TYPE p LENGTH 8 DECIMALS 2,
+        dash        TYPE p LENGTH 8 DECIMALS 2,
         "! of a text at a place: the distance of its lines as a multiple of
         "! the size, 0 for the usual one
-        leading    TYPE p LENGTH 8 DECIMALS 2,
+        leading     TYPE p LENGTH 8 DECIMALS 2,
         "! of what is on every page: all of them, or FIRST, FOLLOWING, LAST
-        pages      TYPE string,
-        bookmark   TYPE i,
-        symbology  TYPE string,
+        pages       TYPE string,
+        bookmark    TYPE i,
+        symbology   TYPE string,
         "! of a table: the components added up, comma separated
-        sum        TYPE string,
-        total_text TYPE string,
-        group      TYPE string,
-        carry      TYPE abap_bool,
-        zebra      TYPE string,
-        border     TYPE string,
+        sum         TYPE string,
+        total_text  TYPE string,
+        group       TYPE string,
+        carry       TYPE abap_bool,
+        zebra       TYPE string,
+        border      TYPE string,
         header_fill TYPE string,
         "! of a table and of HTML: from right to left
-        rtl        TYPE abap_bool,
+        rtl         TYPE abap_bool,
         "! the font as its parts: Helvetica, Times or Courier - bold, italic
-        family     TYPE string,
-        bold       TYPE abap_bool,
-        italic     TYPE abap_bool,
+        family      TYPE string,
+        bold        TYPE abap_bool,
+        italic      TYPE abap_bool,
       END OF ty_s_edit.
 
     " which properties the selected element has
     TYPES:
       BEGIN OF ty_s_show,
-        element  TYPE abap_bool,
-        text     TYPE abap_bool,
-        font     TYPE abap_bool,
-        fixed    TYPE abap_bool,
-        position TYPE abap_bool,
-        width    TYPE abap_bool,
-        height   TYPE abap_bool,
-        fill     TYPE abap_bool,
-        table    TYPE abap_bool,
-        align    TYPE abap_bool,
-        image    TYPE abap_bool,
+        element   TYPE abap_bool,
+        text      TYPE abap_bool,
+        font      TYPE abap_bool,
+        fixed     TYPE abap_bool,
+        position  TYPE abap_bool,
+        width     TYPE abap_bool,
+        height    TYPE abap_bool,
+        fill      TYPE abap_bool,
+        table     TYPE abap_bool,
+        align     TYPE abap_bool,
+        image     TYPE abap_bool,
         "! an image that carries its bytes, which can be removed
-        bytes    TYPE abap_bool,
-        barcode  TYPE abap_bool,
+        bytes     TYPE abap_bool,
+        barcode   TYPE abap_bool,
         "! the element names what the class does not have
-        unknown  TYPE abap_bool,
+        unknown   TYPE abap_bool,
         "! the table a table or a REPEAT element takes its rows from
-        rows     TYPE abap_bool,
+        rows      TYPE abap_bool,
         "! printed only when a field is filled; part of a repeated block
         condition TYPE abap_bool,
-        block    TYPE abap_bool,
-        markup   TYPE abap_bool,
-        bookmark TYPE abap_bool,
+        block     TYPE abap_bool,
+        markup    TYPE abap_bool,
+        bookmark  TYPE abap_bool,
         "! a text that is HTML; what can run from right to left
-        html     TYPE abap_bool,
-        rtl      TYPE abap_bool,
+        html      TYPE abap_bool,
+        rtl       TYPE abap_bool,
         "! turned and transparent, at a fixed position
-        rotate   TYPE abap_bool,
-        radius   TYPE abap_bool,
+        rotate    TYPE abap_bool,
+        radius    TYPE abap_bool,
         "! a line that can be dashed; the line distance of a text at a
         "! place; the pages of what is on every page
-        dash     TYPE abap_bool,
-        leading  TYPE abap_bool,
-        pages    TYPE abap_bool,
-        color    TYPE abap_bool,
+        dash      TYPE abap_bool,
+        leading   TYPE abap_bool,
+        pages     TYPE abap_bool,
+        color     TYPE abap_bool,
         "! no element is selected: the pane says what to do
-        empty    TYPE abap_bool,
+        empty     TYPE abap_bool,
         "! the groups of the properties that have something to show: how it
         "! looks, where it stands, and what only some forms need
-        look     TYPE abap_bool,
-        place    TYPE abap_bool,
-        more     TYPE abap_bool,
+        look      TYPE abap_bool,
+        place     TYPE abap_bool,
+        more      TYPE abap_bool,
         "! a text the fields of the class can be put into
-        insert   TYPE abap_bool,
+        insert    TYPE abap_bool,
         "! a placeholder the class can be given an attribute for
-        declare  TYPE abap_bool,
+        declare   TYPE abap_bool,
         "! an amount or a quantity is inserted: the field of its currency or unit
-        ref      TYPE abap_bool,
+        ref       TYPE abap_bool,
       END OF ty_s_show.
 
     " what Check lists: a text, and the element it is about - 0 for the
@@ -536,6 +536,13 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
         old           TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_column OPTIONAL
       RETURNING
         VALUE(result) TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_column.
+    "! The title of a column as a row of the canvas can carry it: without the
+    "! two characters the row is written with
+    METHODS design_title
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
     "! The selected element into the properties on screen
     METHODS edit_load.
 
@@ -2867,7 +2874,11 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                                 ok     = lv_ok ).
           json_blank( EXPORTING json = mv_sample_json
                       CHANGING  pos  = lv_index ).
-          IF lv_ok = abap_false OR lv_index < strlen( mv_sample_json ) OR condense( mv_sample_json ) NP `{*`.
+          " an object, behind the blanks and the line ends it may begin with
+          lv_target = 0.
+          json_blank( EXPORTING json = mv_sample_json
+                      CHANGING  pos  = lv_target ).
+          IF lv_ok = abap_false OR lv_index < strlen( mv_sample_json ) OR mv_sample_json+lv_target(1) <> `{`.
             client->message_box_display(
                 text = `The data is no JSON object. It is written like { "VBELN": "80004711", "T_ITEMS": [ { "POSNR": 10 } ] } - ` &&
                        `the names are the attributes of the class.`
@@ -2955,14 +2966,15 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       WHEN `CONFIRM_OK`.
         client->popup_destroy( ).
         mv_popup = abap_false.
-        IF mv_confirm = `SAMPLE_OPEN`.
-          sample_set( mv_sample ).
-          view_display( ).
-        ELSEIF mv_confirm = `PASTE`.
-          form_paste( abap_true ).
-        ELSE.
-          form_new( ).
-        ENDIF.
+        CASE mv_confirm.
+          WHEN `SAMPLE_OPEN`.
+            sample_set( mv_sample ).
+            view_display( ).
+          WHEN `PASTE`.
+            form_paste( abap_true ).
+          WHEN OTHERS.
+            form_new( ).
+        ENDCASE.
         CLEAR mv_confirm.
 
       WHEN `HELP`.
@@ -3312,7 +3324,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
           OR ls_unknown-part = zabapdoc_cl_adoc_pdf_form=>cs_part-footer.
         lv_unknown = |\{{ lv_unknown }\}|.
       ENDIF.
-      IF mv_unknown_all NS | { lv_unknown }|.
+      " with a blank behind it: MENGE is not in a list that has MENGE_OLD
+      IF |{ mv_unknown_all } | NS | { lv_unknown } |.
         mv_unknown_all = |{ mv_unknown_all } { lv_unknown }|.
       ENDIF.
     ENDLOOP.
@@ -3627,6 +3640,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     FIELD-SYMBOLS <column> LIKE LINE OF <element>-t_column.
     DATA lv_title TYPE string.
     DATA lv_mime TYPE string.
+    DATA lv_html TYPE abap_bool.
 
     CLEAR mt_design.
     mv_canvas_row = -1.
@@ -3641,7 +3655,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         ls_row-name = <element>-name.
         " the canvas has no HTML: it shows what the text says in the box of
         " the element, to be moved and sized there - design_store keeps the HTML
-        DATA(lv_html) = xsdbool( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-html ).
+        lv_html = xsdbool( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-html ).
         IF lv_html = abap_true.
           ls_row-type = zabapdoc_cl_adoc_pdf_form=>cs_type-text.
         ENDIF.
@@ -3670,9 +3684,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             ls_row-columns = ls_row-columns && |\n|.
           ENDIF.
           " a title cannot hold the two characters the row is written with
-          lv_title = translate( val  = <column>-title
-                                      from = |\|\n|
-                                      to   = `  ` ).
+          lv_title = design_title( <column>-title ).
           ls_row-columns = ls_row-columns && |{ <column>-name }\|{ lv_title }\|{ <column>-width }\|{ <column>-align }|.
         ENDLOOP.
         " the canvas draws an image from a data URI
@@ -3706,6 +3718,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA lv_from     TYPE i.
     DATA lv_at       TYPE i.
     DATA lv_id       TYPE string.
+    DATA lv_html     TYPE abap_bool.
     FIELD-SYMBOLS <row> LIKE LINE OF mt_design.
 
     " the rows are the canvas's while it is on screen, and they are news
@@ -3732,8 +3745,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       ENDIF.
       " an HTML text was a text on the canvas: its place and its size are
       " news, what it says there is not - the HTML stays
-      DATA(lv_html) = xsdbool( lv_index > 0 AND ls_element-type = zabapdoc_cl_adoc_pdf_form=>cs_type-html
-                               AND <row>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-text ).
+      lv_html = xsdbool( lv_index > 0 AND ls_element-type = zabapdoc_cl_adoc_pdf_form=>cs_type-html
+                         AND <row>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-text ).
       IF lv_html = abap_false.
         ls_element-type = <row>-type.
         ls_element-text = <row>-text.
@@ -3805,9 +3818,10 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA ls_old    TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_column.
     DATA lv_index  TYPE i.
     DATA lv_width  TYPE string.
+    DATA lv_line   TYPE string.
 
     SPLIT val AT |\n| INTO TABLE DATA(lt_line).
-    LOOP AT lt_line INTO DATA(lv_line).
+    LOOP AT lt_line INTO lv_line.
       IF lv_line IS INITIAL.
         CONTINUE.
       ENDIF.
@@ -3829,9 +3843,21 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       IF sy-subrc = 0 AND ls_old-name = ls_column-name.
         ls_column-symbology = ls_old-symbology.
         ls_column-height = ls_old-height.
+        " nor does it carry a title with the two characters it is written with
+        IF ls_column-title = design_title( ls_old-title ).
+          ls_column-title = ls_old-title.
+        ENDIF.
       ENDIF.
       INSERT ls_column INTO TABLE result.
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD design_title.
+
+    result = translate( val  = val
+                        from = |\|\n|
+                        to   = `  ` ).
 
   ENDMETHOD.
 
@@ -4284,6 +4310,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA lv_text TYPE string.
     DATA lv_number TYPE i.
     DATA lv_byte TYPE x LENGTH 1.
+    DATA lt_part TYPE string_table.
+    DATA lv_part TYPE string.
 
     lv_text = to_upper( condense( val ) ).
     IF lv_text CS `(`.
@@ -4292,12 +4320,12 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                                  sub = `(` ).
       lv_text = substring_before( val = lv_text
                                   sub = `)` ).
-      SPLIT lv_text AT `,` INTO TABLE DATA(lt_part).
+      SPLIT lv_text AT `,` INTO TABLE lt_part.
       IF lines( lt_part ) < 3.
         RETURN.
       ENDIF.
       CLEAR lv_text.
-      LOOP AT lt_part INTO DATA(lv_part) TO 3.
+      LOOP AT lt_part INTO lv_part TO 3.
         TRY.
             lv_number = condense( lv_part ).
           CATCH cx_sy_conversion_error.
@@ -4662,8 +4690,9 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA lv_name TYPE string.
 
     " a placeholder of a text that is a plain name: {VBELN}, {NETWR:amount:WAERS}
-    " - not a component of a structure, which needs its type. And only for a
-    " class that has a public section to put it into
+    " - not a component of a structure, which needs its type, and not a name
+    " longer than an attribute can have. And only for a class that has a
+    " public section to put it into
     IF to_upper( mv_definition ) NS `PUBLIC SECTION`.
       RETURN.
     ENDIF.
@@ -4672,7 +4701,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       lv_name = to_lower( condense( segment( val   = ls_unknown-name
                                              index = 1
                                              sep   = `:` ) ) ).
-      IF lv_name IS INITIAL OR lv_name CN `abcdefghijklmnopqrstuvwxyz0123456789_` OR lv_name(1) CA `0123456789`.
+      IF lv_name IS INITIAL OR lv_name CN `abcdefghijklmnopqrstuvwxyz0123456789_` OR lv_name(1) CA `0123456789`
+          OR strlen( lv_name ) > 30.
         CONTINUE.
       ENDIF.
       IF NOT line_exists( result[ table_line = lv_name ] ).
@@ -5214,12 +5244,14 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
     mv_confirm = event.
     mv_popup = abap_true.
-    lv_text = `The form on screen has changes. A new form takes its place - Undo brings it back while this session lasts.`.
-    IF event = `SAMPLE_OPEN`.
-      lv_text = `The form on screen has changes. The sample replaces it and its class, and Undo does not bring them back - Export first if you want to keep them.`.
-    ELSEIF event = `PASTE`.
-      lv_text = `The form on screen has changes. What is imported replaces it and its class, and Undo does not bring them back - Export first if you want to keep them.`.
-    ENDIF.
+    CASE event.
+      WHEN `SAMPLE_OPEN`.
+        lv_text = `The form on screen has changes. The sample replaces it and its class, and Undo does not bring them back - Export first if you want to keep them.`.
+      WHEN `PASTE`.
+        lv_text = `The form on screen has changes. What is imported replaces it and its class, and Undo does not bring them back - Export first if you want to keep them.`.
+      WHEN OTHERS.
+        lv_text = `The form on screen has changes. A new form takes its place - Undo brings it back while this session lasts.`.
+    ENDCASE.
 
     popup = /z2ui5/cl_ui5_view_builder=>factory( ).
     dialog = popup->ele( n = `FragmentDefinition` ns = `core`
@@ -5390,7 +5422,6 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     result = panel.
 
   ENDMETHOD.
-
 
   METHOD placeholder.
 
@@ -5850,25 +5881,26 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " Architecture, which names its namespace; its context and its
     " interface are the two files abapGit writes beside it
     lv_kind = paste_kind( mv_paste ).
-    IF lv_kind = `CONTEXT` OR lv_kind = `INTERFACE`.
-      IF mv_xdp IS INITIAL.
-        " kept for the layout that comes after it, and the dialog stays
-        IF lv_kind = `CONTEXT`.
-          mv_xdp_context = mv_paste.
-          lv_text = `The context is kept`.
-        ELSE.
-          mv_xdp_interface = mv_paste.
-          lv_text = `The interface is kept`.
+    CASE lv_kind.
+      WHEN `CONTEXT` OR `INTERFACE`.
+        IF mv_xdp IS INITIAL.
+          " kept for the layout that comes after it, and the dialog stays
+          IF lv_kind = `CONTEXT`.
+            mv_xdp_context = mv_paste.
+            lv_text = `The context is kept`.
+          ELSE.
+            mv_xdp_interface = mv_paste.
+            lv_text = `The interface is kept`.
+          ENDIF.
+          CLEAR mv_paste.
+          popup_paste( ).
+          client->message_toast_display( |{ lv_text } - the layout of the form (its XDP file) is made with the types they give| ).
+          RETURN.
         ENDIF.
-        CLEAR mv_paste.
-        popup_paste( ).
-        client->message_toast_display( |{ lv_text } - the layout of the form (its XDP file) is made with the types they give| ).
-        RETURN.
-      ENDIF.
-      lv_xdp = mv_xdp.
-    ELSEIF lv_kind = `XDP`.
-      lv_xdp = mv_paste.
-    ENDIF.
+        lv_xdp = mv_xdp.
+      WHEN `XDP`.
+        lv_xdp = mv_paste.
+    ENDCASE.
 
     IF lv_kind IS NOT INITIAL.
       IF lv_changed = abap_true.
@@ -6423,6 +6455,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ENDLOOP.
 
   ENDMETHOD.
+
   METHOD code.
 
     DATA li_data TYPE REF TO zabapdoc_if_adoc_pdf_data.
