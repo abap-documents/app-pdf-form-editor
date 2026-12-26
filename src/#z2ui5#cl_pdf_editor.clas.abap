@@ -397,11 +397,11 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     DATA mv_implementation TYPE string.
     "! the name of a class for a form that has none
     CONSTANTS c_class TYPE string VALUE `ZCL_MY_FORM`.
-    "! what keeps the definition from being the model of a form, and how
-    "! many messages there were when the class was put on screen - the strip
+    "! what keeps the definition from being the model of a form, and the
+    "! messages there were when the class was put on screen - the strip
     "! above the code is drawn with the view
     DATA mt_check       TYPE zabapdoc_cl_adoc_pdf_source=>ty_t_message.
-    DATA mv_check_count TYPE i.
+    DATA mt_check_shown TYPE zabapdoc_cl_adoc_pdf_source=>ty_t_message.
     "! what the form names and the class does not declare: check( ) of the
     "! form with the sample data of the definition
     DATA mt_unknown     TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_unknown.
@@ -459,6 +459,9 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     "! the printout is older than the form: it was not made while the
     "! canvas was on screen
     DATA mv_stale       TYPE abap_bool.
+    "! the form did not print the last time: the printout on screen is that
+    "! of an earlier one
+    DATA mv_broken      TYPE abap_bool.
     "! the data of a real document the preview is filled with, as JSON
     DATA mv_json        TYPE string.
     "! the values the dialog Sample values was opened with: what differs was typed
@@ -525,6 +528,10 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
     METHODS edit_store.
     "! The elements as the rows of the canvas
     METHODS design_load.
+    "! The heights of the tables as the canvas has measured them: a table is
+    "! as high there as its rows are, and the canvas says so of its own accord.
+    "! They are the form's, and no change of the user's - no step to take back
+    METHODS design_measured.
     "! What was drawn on the canvas, into the elements
     "! @parameter result | the canvas had news
     METHODS design_store
@@ -594,6 +601,34 @@ CLASS /z2ui5/cl_pdf_editor DEFINITION PUBLIC.
         VALUE(result) TYPE ty_t_index.
     "! The copied elements behind the selected one
     METHODS element_paste.
+    "! A name for a block that no other block has: an element names its block,
+    "! and two of one name would both print it
+    "! @parameter name | the name it should have
+    METHODS block_name
+      IMPORTING
+        name          TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+    "! The name of a block as the engine compares it
+    METHODS block_key
+      IMPORTING
+        name          TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+    "! The selected element gets a name. The elements of a block name it: they
+    "! stay in it under its new name - unless another block still has the old one
+    METHODS element_rename
+      IMPORTING
+        name TYPE string.
+    "! The columns of a table into the properties, in the spelling of their
+    "! selects: L, C or R - what is on screen of a column nobody touched is
+    "! no change of it
+    METHODS columns_load
+      IMPORTING
+        val TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_column.
+    "! The ticked rows copied, each behind its own - a block with the ticked
+    "! elements of it as a block of its own
+    METHODS elements_copy.
     "! A font of the standard ones by its parts, and the parts of a font
     METHODS font_of
       IMPORTING
@@ -1090,7 +1125,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         )->a( n = `direction`  v = `Column`
         )->a( n = `height`     v = `100%`
         )->a( n = `renderType` v = `Bare` ).
-    mv_check_count = lines( mt_check ).
+    mt_check_shown = mt_check.
     IF mt_check IS NOT INITIAL.
       lv_type = `Information`.
       LOOP AT mt_check INTO ls_check.
@@ -1405,7 +1440,15 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                 )->a( n = `text` v = `a number`
             )->tag( n = `Item` ns = `core`
                 )->a( n = `key`  v = `number:2`
-                )->a( n = `text` v = `a number, 2 decimals` ).
+                )->a( n = `text` v = `a number, 2 decimals`
+            " the select next to the text has these too, and both show the one
+            " format: without an item of its key this one would reset it
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = `amount`
+                )->a( n = `text` v = `an amount, with its currency`
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = `quantity`
+                )->a( n = `text` v = `a quantity, with its unit` ).
 
     area->ele( `Toolbar`
         )->tag( `Button`
@@ -1745,6 +1788,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         )->a( n = `visible` v = client->_bind( ms_show-font )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-size )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`     v = `0`
             )->a( n = `max`     v = `200`
             )->a( n = `visible` v = client->_bind( ms_show-font )
@@ -1839,6 +1883,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible` v = client->_bind( ms_show-radius )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-radius )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`     v = `0`
             )->a( n = `visible` v = client->_bind( ms_show-radius )
             )->a( n = `change`  v = client->_event( `APPLY` )
@@ -1849,7 +1894,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`   v = client->_bind( ms_edit-dash )
             )->a( n = `min`     v = `0`
             )->a( n = `step`    v = `0.5`
-            )->a( n = `displayValuePrecision` v = `1`
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `tooltip` v = `The length of a dash and of the gap after it - 0 for a solid line`
             )->a( n = `visible` v = client->_bind( ms_show-dash )
             )->a( n = `change`  v = client->_event( `APPLY` )
@@ -1924,10 +1969,12 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         )->a( n = `visible` v = client->_bind( ms_show-position )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-x )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `visible` v = client->_bind( ms_show-position )
             )->a( n = `change`  v = client->_event( `APPLY` )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-y )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `visible` v = client->_bind( ms_show-position )
             )->a( n = `change`  v = client->_event( `APPLY` )
         )->tag( `Label`
@@ -1935,6 +1982,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible` v = client->_bind( ms_show-width )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-w )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`     v = `0`
             )->a( n = `visible` v = client->_bind( ms_show-width )
             )->a( n = `change`  v = client->_event( `APPLY` )
@@ -1943,6 +1991,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible` v = client->_bind( ms_show-height )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-h )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`     v = `0`
             )->a( n = `visible` v = client->_bind( ms_show-height )
             )->a( n = `change`  v = client->_event( `APPLY` )
@@ -1951,6 +2000,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible` v = client->_bind( ms_show-rotate )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-angle )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`     v = `-360`
             )->a( n = `max`     v = `360`
             )->a( n = `step`    v = `15`
@@ -2318,20 +2368,24 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         )->a( n = `text` v = `Margins left / right (mm)`
         )->tag( `StepInput`
             )->a( n = `value`  v = client->_bind( ms_head-margin_left )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`    v = `0`
             )->a( n = `change` v = client->_event( `APPLY` )
         )->tag( `StepInput`
             )->a( n = `value`  v = client->_bind( ms_head-margin_right )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`    v = `0`
             )->a( n = `change` v = client->_event( `APPLY` )
         )->tag( `Label`
             )->a( n = `text` v = `Margins top / bottom (mm)`
         )->tag( `StepInput`
             )->a( n = `value`  v = client->_bind( ms_head-margin_top )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`    v = `0`
             )->a( n = `change` v = client->_event( `APPLY` )
         )->tag( `StepInput`
             )->a( n = `value`  v = client->_bind( ms_head-margin_bottom )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`    v = `0`
             )->a( n = `change` v = client->_event( `APPLY` )
         )->tag( n = `Title` ns = `core`
@@ -2412,10 +2466,12 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `text` v = `Paragraph before / after (mm)`
         )->tag( `StepInput`
             )->a( n = `value`  v = client->_bind( ms_head-space_before )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`    v = `0`
             )->a( n = `change` v = client->_event( `APPLY` )
         )->tag( `StepInput`
             )->a( n = `value`  v = client->_bind( ms_head-space_after )
+            )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `min`    v = `0`
             )->a( n = `change` v = client->_event( `APPLY` )
         )->tag( `Label`
@@ -2592,7 +2648,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                         )->a( n = `press`   v = client->_event( `CODE_DOWNLOAD` )
                     )->tag( `Button`
                         )->a( n = `text`  v = `Close`
-                        )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
+                        )->a( n = `press` v = client->_event( `POPUP_CLOSE` ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -2639,7 +2695,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                 )->ele( `endButton`
                     )->tag( `Button`
                         )->a( n = `text`  v = `Cancel`
-                        )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
+                        )->a( n = `press` v = client->_event( `POPUP_CLOSE` ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -2648,6 +2704,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
   METHOD on_event.
     DATA event TYPE string.
     DATA lv_drawn TYPE abap_bool.
+    DATA lv_changed TYPE abap_bool.
 
     " what the user drew and typed is in the bound attributes: take it over
     " first, whatever the event is. The canvas before the properties - it may
@@ -2679,7 +2736,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         refresh( ).
         " the strip above the code is drawn with the view: a new message
         " draws it again
-        IF event = `MODEL` AND mv_tab = `CLASS` AND lines( mt_check ) <> mv_check_count.
+        IF event = `MODEL` AND mv_tab = `CLASS` AND mt_check <> mt_check_shown.
           view_display( ).
         ENDIF.
       WHEN OTHERS.
@@ -2689,7 +2746,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " what was typed and came with an event that draws nothing anew - a
     " tab, a dialog - is in the form all the same: the list and the printout
     " follow it
-    IF mv_refreshed = abap_false AND undo_form( ) <> ms_undo_now-form.
+    lv_changed = xsdbool( undo_form( ) <> ms_undo_now-form ).
+    IF mv_refreshed = abap_false AND lv_changed = abap_true.
       refresh( ).
     ENDIF.
 
@@ -2698,11 +2756,14 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     shortcuts( ).
 
     " what is on screen now is the draft of this browser - unless the
-    " event was the draft itself, or nothing changed
-    IF event <> `DRAFT` AND event <> `TAB` AND event <> `VIEW` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
+    " event was the draft itself, or nothing changed: an event that changes
+    " nothing may still have brought what was typed before it
+    IF event <> `DRAFT` AND lv_changed = abap_true.
+      draft_store( ).
+    ELSEIF event <> `DRAFT` AND event <> `TAB` AND event <> `VIEW` AND event <> `CODE_COPY` AND event <> `CALL_COPY`
         AND event <> `CALL_COPY_CLASSIC` AND event <> `DOWNLOAD` AND event <> `PASTE` AND event <> `PANE`
-        AND event <> `COLOR_PICK` AND event <> `POPUP_CLOSED` AND event <> `SAMPLES` AND event <> `SAMPLE_PICK`
-        AND event <> `MULTI` AND event <> `COPY` AND event <> `CANVAS_SELECT` AND event <> `CHECK`
+        AND event <> `COLOR_PICK` AND event <> `POPUP_CLOSED` AND event <> `POPUP_CLOSE` AND event <> `SAMPLES`
+        AND event <> `SAMPLE_PICK` AND event <> `MULTI` AND event <> `COPY` AND event <> `CANVAS_SELECT` AND event <> `CHECK`
         AND event <> `CHECK_GO` AND event <> `SAMPLE_EDIT` AND event <> `COLUMN_MORE` AND event <> `PANE_FORM`
         AND event <> `CODE_DOWNLOAD` AND event <> `SAMPLE_APPLY` AND event <> `SAMPLE_RESET` AND event <> `HELP`.
       draft_store( ).
@@ -2812,11 +2873,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         CLEAR mt_list.
 
       WHEN `MULTI_DUPLICATE`.
-        lt_index = marked( ).
-        SORT lt_index DESCENDING.
-        LOOP AT lt_index INTO lv_index.
-          element_copy( lv_index ).
-        ENDLOOP.
+        elements_copy( ).
         CLEAR mt_list.
 
       WHEN `MULTI_LOOK`.
@@ -3092,6 +3149,12 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       WHEN `COLOR_PICK`.
         popover_color( client->get_event_arg( ) ).
 
+      WHEN `POPUP_CLOSE`.
+        " the button of a dialog: closed from here, as the frontend closes one
+        " without a word, and the keys of the form would stay off
+        client->popup_destroy( ).
+        mv_popup = abap_false.
+
       WHEN `POPUP_CLOSED`.
         mv_popup = abap_false.
 
@@ -3144,14 +3207,16 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         form_paste( ).
 
       WHEN `DOWNLOAD`.
-        " a form that has never printed has no file yet: print it now, and
+        " a form that has never printed has no file yet, and one that did not
+        " print the last time has that of an earlier form: print it now, and
         " hand over nothing when it still does not
-        IF mv_pdf IS INITIAL OR mv_stale = abap_true.
-          CLEAR mv_pdf.
+        IF mv_pdf IS INITIAL OR mv_stale = abap_true OR mv_broken = abap_true.
           preview( sample( ) ).
-          mv_stale = abap_false.
+          IF mv_broken = abap_false.
+            mv_stale = abap_false.
+          ENDIF.
         ENDIF.
-        IF mv_pdf IS INITIAL.
+        IF mv_broken = abap_true.
           client->message_box_display( text = `The form does not print, so there is no PDF to download yet.`
                                        type = `error` ).
           RETURN.
@@ -3377,6 +3442,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " of its class, or without data, so that the placeholders show. A form
     " that does not print - a colour that is none - keeps the last printout
     " on screen
+    mv_broken = abap_false.
     TRY.
         ls_form = form( ).
         IF data IS BOUND.
@@ -3390,6 +3456,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         " base64 has no character that would end the attribute
         mv_preview = |<iframe title="Preview" style="width:100%;height:100%;border:none" src="{ mv_pdf }"></iframe>|.
       CATCH zabapdoc_cx_adoc_pdf_error INTO lx_render.
+        mv_broken = abap_true.
         client->message_toast_display( lx_render->get_text( ) ).
     ENDTRY.
 
@@ -3522,7 +3589,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " moved the element since, and a field nobody typed into would put it back
     READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
     IF ms_edit-name <> ms_edit_sent-name.
-      <element>-name = ms_edit-name.
+      element_rename( ms_edit-name ).
     ENDIF.
     IF ms_edit-fixed <> ms_edit_sent-fixed.
       <element>-fixed = ms_edit-fixed.
@@ -3708,6 +3775,32 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD design_measured.
+
+    DATA lv_index TYPE i.
+    FIELD-SYMBOLS <row> LIKE LINE OF mt_design.
+    FIELD-SYMBOLS <sent> LIKE LINE OF mt_design_sent.
+    FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
+
+    LOOP AT mt_design ASSIGNING <row> WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-table AND id IS NOT INITIAL.
+      READ TABLE mt_design_sent ASSIGNING <sent> WITH KEY id = <row>-id.
+      IF sy-subrc <> 0 OR <sent>-type <> <row>-type OR <sent>-h = <row>-h.
+        CONTINUE.
+      ENDIF.
+      <sent>-h = <row>-h.
+      lv_index = <sent>-id.
+      READ TABLE mt_element INDEX lv_index ASSIGNING <element>.
+      IF sy-subrc = 0.
+        <element>-h = <row>-h.
+      ENDIF.
+      READ TABLE ms_undo_now-form-t_element INDEX lv_index ASSIGNING <element>.
+      IF sy-subrc = 0.
+        <element>-h = <row>-h.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
   METHOD design_store.
 
     DATA lt_element  TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_element.
@@ -3723,7 +3816,11 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
     " the rows are the canvas's while it is on screen, and they are news
     " only when they differ from the rows it was given
-    IF ms_head-absolute = abap_false OR mv_show_pdf = abap_true OR mt_design = mt_design_sent.
+    IF ms_head-absolute = abap_false OR mv_show_pdf = abap_true.
+      RETURN.
+    ENDIF.
+    design_measured( ).
+    IF mt_design = mt_design_sent.
       RETURN.
     ENDIF.
 
@@ -3905,7 +4002,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
                           italic = ms_edit-italic ).
     ms_edit-size = <element>-size.
     ms_edit-color = <element>-color.
-    ms_edit-align = <element>-align.
+    ms_edit-align = to_upper( condense( <element>-align ) ).
     IF ms_edit-align IS INITIAL.
       " left is what a text without one is: the switch shows it
       ms_edit-align = `L`.
@@ -3922,7 +4019,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ms_edit-leading = <element>-leading.
     ms_edit-pages = to_upper( condense( <element>-pages ) ).
     ms_edit-bookmark = <element>-bookmark.
-    ms_edit-symbology = <element>-symbology.
+    ms_edit-symbology = to_upper( condense( <element>-symbology ) ).
     IF ms_edit-symbology IS INITIAL.
       ms_edit-symbology = `CODE128`.
     ENDIF.
@@ -3932,12 +4029,12 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ms_edit-carry = <element>-options-carry.
     ms_edit-rtl = <element>-options-rtl.
     ms_edit-zebra = <element>-options-zebra.
-    ms_edit-border = <element>-options-border.
+    ms_edit-border = to_upper( condense( <element>-options-border ) ).
     IF ms_edit-border IS INITIAL.
       ms_edit-border = `GRID`.
     ENDIF.
     ms_edit-header_fill = <element>-options-header_fill.
-    mt_column = <element>-t_column.
+    columns_load( <element>-t_column ).
 
     " an image says what it is: its file, or the field it comes from
     IF <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-image.
@@ -4118,6 +4215,20 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
         ls_element-t_column = VALUE #(
             ( name = `POS` title = `Pos` width = 15 align = `R` )
             ( name = `TEXT` title = `Text` width = 0 align = `L` ) ).
+        " of the first table of the class, when it has one: two of its columns
+        LOOP AT mt_field INTO ls_field WHERE kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-table.
+          ls_element-source = ls_field-path.
+          CLEAR ls_element-t_column.
+          EXIT.
+        ENDLOOP.
+        LOOP AT mt_field INTO ls_field WHERE kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-column AND parent = ls_element-source.
+          IF lines( ls_element-t_column ) = 2.
+            EXIT.
+          ENDIF.
+          INSERT VALUE #( name  = ls_field-path
+                          title = ls_field-path
+                          align = `L` ) INTO TABLE ls_element-t_column.
+        ENDLOOP.
       WHEN zabapdoc_cl_adoc_pdf_form=>cs_type-rect.
         ls_element-fixed = abap_true.
         ls_element-x = 20.
@@ -4150,7 +4261,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
       WHEN zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
         " a block per row of the first table of the class: the elements
         " that name it in their block are printed once per row
-        ls_element-name = `Block`.
+        ls_element-name = block_name( `Block` ).
         ls_element-source = `T_ITEMS`.
         LOOP AT mt_field INTO ls_field WHERE kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-table.
           ls_element-source = ls_field-path.
@@ -4255,6 +4366,9 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ls_element = mt_element[ index ].
     IF ls_element-name IS NOT INITIAL.
       ls_element-name = |{ ls_element-name } copy|.
+      IF ls_element-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+        ls_element-name = block_name( ls_element-name ).
+      ENDIF.
     ENDIF.
     " on a canvas a copy at the same place would hide what it was made of
     IF ms_head-absolute = abap_true.
@@ -4598,6 +4712,20 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
     DATA ls_element LIKE LINE OF mt_element.
     DATA lv_at TYPE i.
+    DATA lt_block TYPE ty_t_value.
+    DATA ls_block LIKE LINE OF lt_block.
+    DATA lv_name TYPE string.
+    DATA lv_key TYPE string.
+
+    " a block whose name the form has already gets another one, and what was
+    " copied with it goes along
+    LOOP AT mt_clip INTO ls_element WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat AND name IS NOT INITIAL.
+      lv_name = block_name( ls_element-name ).
+      IF lv_name <> ls_element-name.
+        INSERT VALUE #( path  = block_key( ls_element-name )
+                        value = lv_name ) INTO TABLE lt_block.
+      ENDIF.
+    ENDLOOP.
 
     " behind the selected element, or at the end - the last one selected
     lv_at = lines( mt_element ).
@@ -4606,12 +4734,127 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     ENDIF.
     LOOP AT mt_clip INTO ls_element.
       lv_at = lv_at + 1.
+      IF ls_element-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+        lv_key = block_key( ls_element-name ).
+      ELSE.
+        lv_key = block_key( ls_element-block ).
+      ENDIF.
+      READ TABLE lt_block INTO ls_block WITH KEY path = lv_key.
+      IF sy-subrc = 0 AND lv_key IS NOT INITIAL.
+        IF ls_element-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+          ls_element-name = ls_block-value.
+        ELSE.
+          ls_element-block = ls_block-value.
+        ENDIF.
+      ENDIF.
       INSERT ls_element INTO mt_element INDEX lv_at.
       mv_selected = lv_at.
     ENDLOOP.
     IF mt_clip IS NOT INITIAL.
       pane_set( `ELEMENT` ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD block_key.
+
+    result = to_upper( condense( name ) ).
+
+  ENDMETHOD.
+
+  METHOD block_name.
+
+    DATA lv_number TYPE i.
+    DATA lv_used TYPE abap_bool.
+    DATA lv_key TYPE string.
+    FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
+
+    result = name.
+    lv_number = 1.
+    DO.
+      lv_used = abap_false.
+      lv_key = block_key( result ).
+      LOOP AT mt_element ASSIGNING <element> WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+        IF block_key( <element>-name ) = lv_key.
+          lv_used = abap_true.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+      IF lv_used = abap_false.
+        RETURN.
+      ENDIF.
+      lv_number = lv_number + 1.
+      result = |{ name } { lv_number }|.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD element_rename.
+
+    DATA lv_key TYPE string.
+    DATA lv_block TYPE abap_bool.
+    FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
+
+    READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
+    lv_key = block_key( <element>-name ).
+    lv_block = xsdbool( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat ).
+    <element>-name = name.
+    IF lv_block = abap_false OR lv_key IS INITIAL OR name IS INITIAL OR block_name( lv_key ) <> lv_key.
+      RETURN.
+    ENDIF.
+    LOOP AT mt_element ASSIGNING <element> WHERE block IS NOT INITIAL.
+      IF block_key( <element>-block ) = lv_key.
+        <element>-block = name.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD columns_load.
+
+    FIELD-SYMBOLS <column> LIKE LINE OF mt_column.
+
+    mt_column = val.
+    LOOP AT mt_column ASSIGNING <column>.
+      <column>-align = to_upper( condense( <column>-align ) ).
+      IF <column>-align IS INITIAL.
+        <column>-align = `L`.
+      ENDIF.
+      <column>-symbology = to_upper( condense( <column>-symbology ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD elements_copy.
+
+    DATA lt_index TYPE ty_t_index.
+    DATA lv_index TYPE i.
+    DATA lt_block TYPE ty_t_value.
+    DATA ls_block LIKE LINE OF lt_block.
+    DATA lv_key TYPE string.
+    FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
+
+    lt_index = marked( ).
+    LOOP AT lt_index INTO lv_index.
+      READ TABLE mt_element INDEX lv_index ASSIGNING <element>.
+      IF <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat AND <element>-name IS NOT INITIAL.
+        " the name element_copy( ) gives the copy
+        INSERT VALUE #( path  = block_key( <element>-name )
+                        value = block_name( |{ <element>-name } copy| ) ) INTO TABLE lt_block.
+      ENDIF.
+    ENDLOOP.
+
+    " from the last one on, so that the others keep their places
+    SORT lt_index DESCENDING.
+    LOOP AT lt_index INTO lv_index.
+      element_copy( lv_index ).
+      READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
+      lv_key = block_key( <element>-block ).
+      READ TABLE lt_block INTO ls_block WITH KEY path = lv_key.
+      IF sy-subrc = 0 AND <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+        <element>-block = ls_block-value.
+      ENDIF.
+    ENDLOOP.
 
   ENDMETHOD.
 
@@ -4668,8 +4911,10 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " of its table has
     READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
     IF <element>-block IS NOT INITIAL.
-      LOOP AT mt_element ASSIGNING <block>
-           WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat AND name = <element>-block.
+      LOOP AT mt_element ASSIGNING <block> WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+        IF block_key( <block>-name ) <> block_key( <element>-block ).
+          CONTINUE.
+        ENDIF.
         lv_rows = to_upper( <block>-source ).
         EXIT.
       ENDLOOP.
@@ -4848,7 +5093,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     popup->ele( `endButton`
         )->tag( `Button`
             )->a( n = `text`  v = `Cancel`
-            )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
+            )->a( n = `press` v = client->_event( `POPUP_CLOSE` ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -5162,6 +5407,13 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " a value into a field - not into a structure or a table, which have
     " no place for it
     IF ok = abap_true AND target IS BOUND AND lv_kind <> `u` AND lv_kind <> `v` AND lv_kind <> `h`.
+      " JSON has no date and no time: 2026-03-01, 2026-03-01T14:05:09 and
+      " 14:05:09 are how a system writes them
+      IF lv_kind = `D` AND lv_text CP `++++-++-++*`.
+        lv_text = lv_text(4) && lv_text+5(2) && lv_text+8(2).
+      ELSEIF lv_kind = `T` AND lv_text CP `++:++:++*`.
+        lv_text = lv_text(2) && lv_text+3(2) && lv_text+6(2).
+      ENDIF.
       TRY.
           <target> = lv_text.
         CATCH cx_sy_conversion_error.
@@ -5273,7 +5525,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     dialog->ele( `endButton`
         )->tag( `Button`
             )->a( n = `text`  v = `Keep it`
-            )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
+            )->a( n = `press` v = client->_event( `POPUP_CLOSE` ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -5607,7 +5859,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     dialog->ele( `endButton`
         )->tag( `Button`
             )->a( n = `text`  v = `Close`
-            )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
+            )->a( n = `press` v = client->_event( `POPUP_CLOSE` ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -5681,7 +5933,7 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
             )->a( n = `press`   v = client->_event( `SAMPLE_RESET` )
         )->tag( `Button`
             )->a( n = `text`  v = `Cancel`
-            )->a( n = `press` v = client->follow_up_action( /z2ui5/if_client=>cs_event-popup_close ) ).
+            )->a( n = `press` v = client->_event( `POPUP_CLOSE` ) ).
 
     client->popup_display( popup->stringify( ) ).
 
@@ -5834,8 +6086,22 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
 
     ms_head-name = val-name.
     ms_head-title = val-title.
-    ms_head-format = val-format.
-    ms_head-orientation = val-orientation.
+    " the engine reads these in any case and has a default for them; a select
+    " has one spelling, and puts the form onto its first item without it
+    ms_head-format = to_upper( condense( val-format ) ).
+    CASE ms_head-format.
+      WHEN `A3` OR `A4` OR `A5` OR `LETTER` OR `LEGAL`.
+        " one of the select
+      WHEN ``.
+        ms_head-format = `A4`.
+      WHEN OTHERS.
+        " a size of its own: an item the form brings along
+        ms_head-format = val-format.
+    ENDCASE.
+    ms_head-orientation = `P`.
+    IF to_upper( val-orientation ) CP `L*`.
+      ms_head-orientation = `L`.
+    ENDIF.
     ms_head-margin_left = val-margin_left.
     ms_head-margin_top = val-margin_top.
     ms_head-margin_right = val-margin_right.
@@ -6254,7 +6520,12 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA lr_data TYPE REF TO data.
     DATA ls_drawn TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     DATA lx_layout TYPE REF TO zabapdoc_cx_adoc_pdf_error.
+    DATA lt_all LIKE mt_element.
+    DATA lt_member LIKE mt_element.
     FIELD-SYMBOLS <element> LIKE LINE OF mt_element.
+    DATA ls_member LIKE LINE OF mt_element.
+    DATA lv_key TYPE string.
+    DATA lv_row TYPE i.
 
     " the checkbox has set the new layout already
     IF ms_head-absolute = abap_true.
@@ -6273,12 +6544,36 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
           ENDIF.
           mt_element = ls_drawn-t_element.
         CATCH zabapdoc_cx_adoc_pdf_error INTO lx_layout.
+          " without a place for its elements the canvas would show a heap
+          ms_head-absolute = abap_false.
           client->message_toast_display( lx_layout->get_text( ) ).
+          RETURN.
       ENDTRY.
     ELSE.
       " the flow runs down the page: what stood higher comes first, and
       " what was on every page stays there, at its position
+      " - the elements of a block behind it: their y counts from its top
       SORT mt_element STABLE BY y.
+      lt_member = mt_element.
+      DELETE lt_member WHERE block IS INITIAL OR type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+      DELETE mt_element WHERE block IS NOT INITIAL AND type <> zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+      lt_all = mt_element.
+      CLEAR mt_element.
+      LOOP AT lt_all ASSIGNING <element>.
+        INSERT <element> INTO TABLE mt_element.
+        IF <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
+          CONTINUE.
+        ENDIF.
+        lv_key = block_key( <element>-name ).
+        LOOP AT lt_member INTO ls_member.
+          lv_row = sy-tabix.
+          IF block_key( ls_member-block ) = lv_key.
+            INSERT ls_member INTO TABLE mt_element.
+            DELETE lt_member INDEX lv_row.
+          ENDIF.
+        ENDLOOP.
+      ENDLOOP.
+      INSERT LINES OF lt_member INTO TABLE mt_element.
       LOOP AT mt_element ASSIGNING <element> WHERE every_page = abap_true.
         <element>-fixed = abap_true.
       ENDLOOP.
@@ -6465,6 +6760,8 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     DATA lv_text TYPE string.
     DATA lv_interface TYPE string.
     DATA lv_source LIKE mv_definition.
+    DATA lv_implementation LIKE mv_implementation.
+    DATA lv_at TYPE i.
     DATA lv_name TYPE string.
     ls_form = form( ).
     CLEAR ls_form-name.
@@ -6492,8 +6789,19 @@ CLASS /z2ui5/cl_pdf_editor IMPLEMENTATION.
     " the definition as it is on screen, and behind it the implementation
     " that was imported with it - or none, and one is written
     lv_source = mv_definition.
-    IF mv_implementation IS NOT INITIAL.
-      lv_source = |{ mv_definition }\n\n\n{ mv_implementation }|.
+    IF mv_implementation IS NOT INITIAL AND zabapdoc_cl_adoc_pdf_source=>implementation( mv_definition ) IS INITIAL.
+      " of the class by its name of now: it may have been renamed since
+      lv_implementation = mv_implementation.
+      lv_at = find( val = to_upper( lv_implementation )
+                    sub = ` IMPLEMENTATION` ).
+      lv_name = to_lower( zabapdoc_cl_adoc_pdf_source=>class_name( mv_definition ) ).
+      IF lv_at > 6 AND to_lower( condense( substring( val = lv_implementation
+                                                      off = 6
+                                                      len = lv_at - 6 ) ) ) <> lv_name.
+        lv_implementation = |CLASS { lv_name }{ substring( val = lv_implementation
+                                                           off = lv_at ) }|.
+      ENDIF.
+      lv_source = |{ mv_definition }\n\n\n{ lv_implementation }|.
     ENDIF.
     result = zabapdoc_cl_adoc_pdf_source=>with_form( val       = lv_source
                                              text      = lv_text
