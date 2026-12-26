@@ -62,6 +62,7 @@ CLASS /z2ui5/cl_pdf_samples DEFINITION
       END OF ty_s_sample.
     TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH DEFAULT KEY.
 
+    "! The forms to start from, in the order the dialog Samples lists them
     CLASS-METHODS list
       RETURNING
         VALUE(result) TYPE ty_t_sample.

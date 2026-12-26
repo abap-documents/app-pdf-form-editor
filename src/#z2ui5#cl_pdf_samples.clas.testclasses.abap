@@ -277,6 +277,7 @@ sub = ` re f` ) ).
     DATA ls_sample TYPE /z2ui5/cl_pdf_samples=>ty_s_sample.
     DATA lv_definition TYPE string.
     DATA lv_name TYPE string.
+    DATA lv_line TYPE string.
     DATA lt_line TYPE string_table.
     DATA temp16 TYPE /z2ui5/cl_pdf_samples=>ty_t_sample.
     temp16 = /z2ui5/cl_pdf_samples=>list( ).
@@ -305,7 +306,6 @@ sub = ` re f` ) ).
                                            msg = ls_sample-id ).
       " no line a source could not hold, nothing a system would trim
       SPLIT lv_definition AT |\n| INTO TABLE lt_line.
-      DATA lv_line LIKE LINE OF lt_line.
       LOOP AT lt_line INTO lv_line.
         DATA temp12 TYPE xsdboolean.
         temp12 = boolc( strlen( lv_line ) <= 100 ).
