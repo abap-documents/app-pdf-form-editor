@@ -937,7 +937,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `height`       v = `100%` ).
 
     " the canvas of an absolute form, unless its printout is asked for
-    lv_canvas = xsdbool( ms_head-absolute = abap_true AND mv_show_pdf = abap_false ).
+    DATA temp1 TYPE xsdboolean.
+    temp1 = boolc( ms_head-absolute = abap_true AND mv_show_pdf = abap_false ).
+    lv_canvas = temp1.
     " the namespace of the controls of custom-controls: the canvas, and the
     " Delete key of the list. The framework that serves them is the one the
     " editor needs anyway - the keys it binds are of the same release
@@ -1091,6 +1093,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF lv_canvas = abap_true.
       " the canvas draws mt_design and writes what the user made of it back
       " into it before it raises its event
+      DATA temp712 TYPE z2ui5_if_client=>ty_s_event_control.
+      CLEAR temp712.
+      temp712-check_no_busy = abap_true.
       z2ui5_cl_cci_pdf_designer=>render( view     = splitter
                                          page     = client->_bind( ms_head )
                                          elements = client->_bind( mt_design )
@@ -1099,7 +1104,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                          selected = client->_bind( mv_canvas_row )
                                          select   = client->_event( val    = `CANVAS_SELECT`
                                                                     arg    = `${$parameters>/index}`
-                                                                    s_ctrl = VALUE #( check_no_busy = abap_true ) ) ).
+                                                                    s_ctrl = temp712 ) ).
     ELSE.
       " the browser's own PDF viewer in an iframe. Not sap.m.PDFViewer: from
       " UI5 1.154 on at the latest it takes no data URI (its URL check refuses
@@ -1329,6 +1334,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDIF.
 
     " a row is dragged to its place - or onto a block, to be one of its elements
+    DATA temp713 TYPE string_table.
+    CLEAR temp713.
+    INSERT `$event.getParameter('draggedControl').getBindingContext().getPath().split('/').pop()` INTO TABLE temp713.
+    INSERT `$event.getParameter('droppedControl').getBindingContext().getPath().split('/').pop()` INTO TABLE temp713.
+    INSERT `$event.getParameter('dropPosition')` INTO TABLE temp713.
     list->ele( `dragDropConfig`
         )->tag( n = `DragDropInfo` ns = `dnd`
             )->a( n = `sourceAggregation` v = `items`
@@ -1336,10 +1346,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `dropPosition`      v = `OnOrBetween`
             )->a( n = `drop`              v = client->_event(
                                                 val   = `MOVE`
-                                                t_arg = VALUE #(
-                                                    ( `$event.getParameter('draggedControl').getBindingContext().getPath().split('/').pop()` )
-                                                    ( `$event.getParameter('droppedControl').getBindingContext().getPath().split('/').pop()` )
-                                                    ( `$event.getParameter('dropPosition')` ) ) ) ).
+                                                t_arg = temp713 ) ).
 
     " ticked rows are the list's selection then, and a click on a row still
     " shows the properties of its element
@@ -2205,6 +2212,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->a( n = `items` v = client->_bind( mt_column ) ).
 
     " a column is dragged to its place
+    DATA temp715 TYPE string_table.
+    CLEAR temp715.
+    INSERT `$event.getParameter('draggedControl').getBindingContext().getPath().split('/').pop()` INTO TABLE temp715.
+    INSERT `$event.getParameter('droppedControl').getBindingContext().getPath().split('/').pop()` INTO TABLE temp715.
+    INSERT `$event.getParameter('dropPosition')` INTO TABLE temp715.
     table->ele( `dragDropConfig`
         )->tag( n = `DragDropInfo` ns = `dnd`
             )->a( n = `sourceAggregation` v = `items`
@@ -2212,10 +2224,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `dropPosition`      v = `Between`
             )->a( n = `drop`              v = client->_event(
                                                 val   = `COLUMN_MOVE`
-                                                t_arg = VALUE #(
-                                                    ( `$event.getParameter('draggedControl').getBindingContext().getPath().split('/').pop()` )
-                                                    ( `$event.getParameter('droppedControl').getBindingContext().getPath().split('/').pop()` )
-                                                    ( `$event.getParameter('dropPosition')` ) ) ) ).
+                                                t_arg = temp715 ) ).
 
     table->ele( `columns`
         )->ele( `Column`
@@ -2562,6 +2571,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       lv_type = `Warning`.
     ENDIF.
 
+    DATA temp2 TYPE xsdboolean.
+    temp2 = boolc( mv_unknown_all IS NOT INITIAL ).
     popup = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `FragmentDefinition` ns = `core`
             )->a( n = `xmlns`      v = `sap.m`
@@ -2584,7 +2595,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `text`     v = client->_bind( mv_unknown_all )
                     )->a( n = `type`     v = `Warning`
                     )->a( n = `showIcon` v = `true`
-                    )->a( n = `visible`  b = xsdbool( mv_unknown_all IS NOT INITIAL )
+                    )->a( n = `visible`  b = temp2
                     )->a( n = `class`    v = `sapUiTinyMargin`
 
                 )->ele( `IconTabBar`
@@ -2723,7 +2734,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           " back already: that is the news, and it is not undone again
           refresh( ).
         ELSE.
-          undo_step( xsdbool( event = `REDO` OR event = `REDO_KEY` ) ).
+          DATA temp3 TYPE xsdboolean.
+          temp3 = boolc( event = `REDO` OR event = `REDO_KEY` ).
+          undo_step( temp3 ).
         ENDIF.
       WHEN `SELECT` OR `ADD_TEXT` OR `ADD_TABLE` OR `ADD_LINE` OR `ADD_RECT` OR `ADD_SPACE` OR `ADD_PAGE_BREAK`
           OR `ADD_IMAGE` OR `ADD_BARCODE` OR `ADD_REPEAT` OR `ADD_HTML` OR `IMAGE_UPLOAD` OR `IMAGE_CLEAR`
@@ -2746,7 +2759,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " what was typed and came with an event that draws nothing anew - a
     " tab, a dialog - is in the form all the same: the list and the printout
     " follow it
-    lv_changed = xsdbool( undo_form( ) <> ms_undo_now-form ).
+    DATA temp4 TYPE xsdboolean.
+    temp4 = boolc( undo_form( ) <> ms_undo_now-form ).
+    lv_changed = temp4.
     IF mv_refreshed = abap_false AND lv_changed = abap_true.
       refresh( ).
     ENDIF.
@@ -2809,7 +2824,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         lv_index = element_of( client->get_event_arg( ) ).
         IF lv_index >= 1 AND lv_index <= lines( mt_element ).
           READ TABLE mt_element INDEX lv_index ASSIGNING <element>.
-          <element>-hidden = xsdbool( <element>-hidden = abap_false ).
+          DATA temp5 TYPE xsdboolean.
+          temp5 = boolc( <element>-hidden = abap_false ).
+          <element>-hidden = temp5.
         ENDIF.
 
       WHEN `ADD_TEXT`.
@@ -2886,7 +2903,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         IF lt_index IS NOT INITIAL.
           CLEAR mt_clip.
           LOOP AT lt_index INTO lv_index.
-            INSERT mt_element[ lv_index ] INTO TABLE mt_clip.
+            FIELD-SYMBOLS <temp717> LIKE LINE OF mt_element.
+            DATA temp718 LIKE sy-tabix.
+            temp718 = sy-tabix.
+            READ TABLE mt_element INDEX lv_index ASSIGNING <temp717>.
+            sy-tabix = temp718.
+            IF sy-subrc <> 0.
+              ASSERT 1 = 0.
+            ENDIF.
+            INSERT <temp717> INTO TABLE mt_clip.
           ENDLOOP.
           client->message_toast_display( |Copied: { lines( mt_clip ) } - Add puts them into this form or another one| ).
         ENDIF.
@@ -2900,9 +2925,19 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         lv_index = lv_index + 1.
         IF mv_selected >= 1 AND mv_selected <= lines( mt_element ) AND lv_index >= 1 AND lv_index <= lines( mt_insert ).
           READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
+          FIELD-SYMBOLS <temp719> LIKE LINE OF mt_insert.
+          DATA temp720 LIKE sy-tabix.
+          temp720 = sy-tabix.
+          READ TABLE mt_insert INDEX lv_index ASSIGNING <temp719>.
+          sy-tabix = temp720.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          DATA temp6 TYPE xsdboolean.
+          temp6 = boolc( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode ).
           <element>-text = <element>-text && placeholder(
-                               path  = mt_insert[ lv_index ]-path
-                               plain = xsdbool( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode ) ).
+                               path  = <temp719>-path
+                               plain = temp6 ).
         ENDIF.
 
       WHEN `DECLARE`.
@@ -2984,7 +3019,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       WHEN `COLUMN_ADD`.
         IF mv_selected >= 1 AND mv_selected <= lines( mt_element ).
           READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
-          INSERT VALUE #( name = `NAME` title = `Title` width = 0 align = `L` ) INTO TABLE <element>-t_column.
+          DATA temp721 TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_column.
+          CLEAR temp721.
+          temp721-name = `NAME`.
+          temp721-title = `Title`.
+          temp721-width = 0.
+          temp721-align = `L`.
+          INSERT temp721 INTO TABLE <element>-t_column.
         ENDIF.
 
       WHEN `COLUMN_DELETE`.
@@ -3053,10 +3094,29 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         view_display( ).
 
       WHEN `SAMPLES`.
-        mt_gallery = VALUE #( FOR ls_sample IN z2ui5_cl_pdf_samples=>list( )
-                              ( id = ls_sample-id title = ls_sample-title info = ls_sample-info ) ).
+        DATA temp722 TYPE z2ui5_cl_pdf_editor=>ty_t_gallery.
+        CLEAR temp722.
+        DATA temp85 TYPE z2ui5_cl_pdf_samples=>ty_t_sample.
+        temp85 = z2ui5_cl_pdf_samples=>list( ).
+        DATA ls_sample LIKE LINE OF temp85.
+        LOOP AT temp85 INTO ls_sample.
+          DATA temp723 LIKE LINE OF temp722.
+          temp723-id = ls_sample-id.
+          temp723-title = ls_sample-title.
+          temp723-info = ls_sample-info.
+          INSERT temp723 INTO TABLE temp722.
+        ENDLOOP.
+        mt_gallery = temp722.
         IF mt_gallery IS NOT INITIAL.
-          gallery_pick( mt_gallery[ 1 ]-id ).
+          FIELD-SYMBOLS <temp724> LIKE LINE OF mt_gallery.
+          DATA temp725 LIKE sy-tabix.
+          temp725 = sy-tabix.
+          READ TABLE mt_gallery INDEX 1 ASSIGNING <temp724>.
+          sy-tabix = temp725.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          gallery_pick( <temp724>-id ).
         ENDIF.
         mv_popup = abap_true.
         popup_samples( ).
@@ -3065,7 +3125,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         lv_row = client->get_event_arg( ).
         lv_row = lv_row + 1.
         IF lv_row >= 1 AND lv_row <= lines( mt_gallery ).
-          gallery_pick( mt_gallery[ lv_row ]-id ).
+          FIELD-SYMBOLS <temp726> LIKE LINE OF mt_gallery.
+          DATA temp727 LIKE sy-tabix.
+          temp727 = sy-tabix.
+          READ TABLE mt_gallery INDEX lv_row ASSIGNING <temp726>.
+          sy-tabix = temp727.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          gallery_pick( <temp726>-id ).
         ENDIF.
 
       WHEN `SAMPLE_OPEN`.
@@ -3124,12 +3192,18 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         IF lv_file IS INITIAL.
           lv_file = `form`.
         ENDIF.
+        DATA temp728 TYPE string_table.
+        CLEAR temp728.
+        DATA temp86 LIKE LINE OF temp728.
+        temp86 = `data:text/plain;base64,` && zabapdoc_cl_adoc_pdf_context=>conv_encode_x_base64(
+zabapdoc_cl_adoc_pdf_context=>conv_get_xstring_by_string( mv_code ) ).
+        INSERT temp86 INTO TABLE temp728.
+        DATA temp87 LIKE LINE OF temp728.
+        temp87 = |{ lv_file }.clas.abap|.
+        INSERT temp87 INTO TABLE temp728.
         client->follow_up_action(
             val   = z2ui5_if_client=>cs_event-download_b64_file
-            t_arg = VALUE string_table(
-                ( `data:text/plain;base64,` && zabapdoc_cl_adoc_pdf_context=>conv_encode_x_base64(
-                                                   zabapdoc_cl_adoc_pdf_context=>conv_get_xstring_by_string( mv_code ) ) )
-                ( |{ lv_file }.clas.abap| ) ) ).
+            t_arg = temp728 ).
 
       WHEN `PASTE_FILE`.
         " a file picked in the Import dialog: its text is what was pasted
@@ -3170,7 +3244,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
       WHEN `VIEW`.
         " the switch above the right pane; its key is bound
-        mv_show_pdf = xsdbool( mv_view = `PDF` ).
+        DATA temp7 TYPE xsdboolean.
+        temp7 = boolc( mv_view = `PDF` ).
+        mv_show_pdf = temp7.
         refresh( ).
         view_display( ).
 
@@ -3182,18 +3258,27 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         popup_code( ).
 
       WHEN `CODE_COPY`.
+        DATA temp730 TYPE string_table.
+        CLEAR temp730.
+        INSERT mv_code INTO TABLE temp730.
         client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
-                                  t_arg = VALUE string_table( ( mv_code ) ) ).
+                                  t_arg = temp730 ).
         client->message_toast_display( `The class is copied` ).
 
       WHEN `CALL_COPY`.
+        DATA temp732 TYPE string_table.
+        CLEAR temp732.
+        INSERT mv_call INTO TABLE temp732.
         client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
-                                  t_arg = VALUE string_table( ( mv_call ) ) ).
+                                  t_arg = temp732 ).
         client->message_toast_display( `The call is copied` ).
 
       WHEN `CALL_COPY_CLASSIC`.
+        DATA temp734 TYPE string_table.
+        CLEAR temp734.
+        INSERT mv_call_classic INTO TABLE temp734.
         client->follow_up_action( val   = z2ui5_if_client=>cs_event-clipboard_copy
-                                  t_arg = VALUE string_table( ( mv_call_classic ) ) ).
+                                  t_arg = temp734 ).
         client->message_toast_display( `The 7.02 call is copied` ).
 
       WHEN `PASTE`.
@@ -3225,8 +3310,14 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         IF lv_file IS INITIAL.
           lv_file = `form`.
         ENDIF.
+        DATA temp736 TYPE string_table.
+        CLEAR temp736.
+        INSERT mv_pdf INTO TABLE temp736.
+        DATA temp88 LIKE LINE OF temp736.
+        temp88 = |{ lv_file }.pdf|.
+        INSERT temp88 INTO TABLE temp736.
         client->follow_up_action( val   = z2ui5_if_client=>cs_event-download_b64_file
-                                  t_arg = VALUE string_table( ( mv_pdf ) ( |{ lv_file }.pdf| ) ) ).
+                                  t_arg = temp736 ).
 
     ENDCASE.
 
@@ -3255,18 +3346,31 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     mt_check = zabapdoc_cl_adoc_pdf_source=>check( mv_definition ).
 
     " the files the form carries
-    ms_head-has_font = xsdbool( ms_form_rest-fallback_font IS NOT INITIAL ).
-    ms_head-font_info = COND #( WHEN ms_head-has_font = abap_true
-                                THEN |A TrueType font, { xstrlen( ms_form_rest-fallback_font ) } bytes|
-                                ELSE `None: the standard fonts, Western European text` ).
-    ms_head-has_background = xsdbool( ms_form_rest-background IS NOT INITIAL OR ms_form_rest-background_first IS NOT INITIAL ).
+    DATA temp8 TYPE xsdboolean.
+    temp8 = boolc( ms_form_rest-fallback_font IS NOT INITIAL ).
+    ms_head-has_font = temp8.
+    DATA temp738 TYPE z2ui5_cl_pdf_editor=>ty_s_head-font_info.
+    IF ms_head-has_font = abap_true.
+      temp738 = |A TrueType font, { xstrlen( ms_form_rest-fallback_font ) } bytes|.
+    ELSE.
+      temp738 = `None: the standard fonts, Western European text`.
+    ENDIF.
+    ms_head-font_info = temp738.
+    DATA temp9 TYPE xsdboolean.
+    temp9 = boolc( ms_form_rest-background IS NOT INITIAL OR ms_form_rest-background_first IS NOT INITIAL ).
+    ms_head-has_background = temp9.
     ms_head-background_info = `None`.
     IF ms_form_rest-background IS NOT INITIAL.
       ms_head-background_info = |Every page: a PDF of { xstrlen( ms_form_rest-background ) } bytes|.
     ENDIF.
     IF ms_form_rest-background_first IS NOT INITIAL.
-      ms_head-background_info = COND string( WHEN ms_form_rest-background IS NOT INITIAL
-                                             THEN |{ ms_head-background_info }; | ) &&
+      DATA temp739 TYPE string.
+      IF ms_form_rest-background IS NOT INITIAL.
+        temp739 = |{ ms_head-background_info }; |.
+      ELSE.
+        CLEAR temp739.
+      ENDIF.
+      ms_head-background_info = temp739 &&
                                 |the first page: a PDF of { xstrlen( ms_form_rest-background_first ) } bytes|.
     ENDIF.
 
@@ -3321,9 +3425,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           ENDIF.
         WHEN zabapdoc_cl_adoc_pdf_form=>cs_type-barcode.
           ls_row-icon = `sap-icon://bar-code`.
-          ls_row-info = |{ COND string( WHEN <element>-symbology IS INITIAL
-                                        THEN `Barcode`
-                                        ELSE <element>-symbology ) } { <element>-text }|.
+          DATA temp740 TYPE string.
+          IF <element>-symbology IS INITIAL.
+            temp740 = `Barcode`.
+          ELSE.
+            temp740 = <element>-symbology.
+          ENDIF.
+          ls_row-info = |{ temp740 } { <element>-text }|.
         WHEN zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
           ls_row-icon = `sap-icon://list`.
           ls_row-info = |Block per row of { <element>-source }|.
@@ -3364,7 +3472,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_row-status = concat_lines_of( table = lt_unknown
                                          sep   = `, ` ).
       ENDIF.
-      ls_row-indent = xsdbool( <element>-block IS NOT INITIAL ).
+      DATA temp10 TYPE xsdboolean.
+      temp10 = boolc( <element>-block IS NOT INITIAL ).
+      ls_row-indent = temp10.
       ls_row-eye = `sap-icon://show`.
       ls_row-eye_tip = `Hide: keep the element, but do not print it`.
       IF <element>-hidden = abap_true.
@@ -3373,11 +3483,21 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_row-info = |{ ls_row-info } (hidden)|.
       ENDIF.
       IF mv_multi = abap_true AND lines( lt_old ) = lines( mt_element ).
-        ls_row-mark = lt_old[ lv_index ]-mark.
+        FIELD-SYMBOLS <temp741> LIKE LINE OF lt_old.
+        DATA temp742 LIKE sy-tabix.
+        temp742 = sy-tabix.
+        READ TABLE lt_old INDEX lv_index ASSIGNING <temp741>.
+        sy-tabix = temp742.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+        ls_row-mark = <temp741>-mark.
       ENDIF.
       INSERT ls_row INTO TABLE mt_list.
     ENDLOOP.
-    mv_can_paste = xsdbool( mt_clip IS NOT INITIAL ).
+    DATA temp11 TYPE xsdboolean.
+    temp11 = boolc( mt_clip IS NOT INITIAL ).
+    mv_can_paste = temp11.
     mv_paste_text = |Paste the copied elements ({ lines( mt_clip ) })|.
     " what the whole form names, its header and footer too - each once
     LOOP AT mt_unknown INTO ls_unknown.
@@ -3495,9 +3615,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           " what the canvas shows in the place of the placeholder - without
           " sample data the placeholder itself
           IF <data> IS ASSIGNED.
-            INSERT VALUE #( path  = <field>-path
-                            value = zabapdoc_cl_adoc_pdf_form=>resolve( val  = ls_field-info
-                                                                         data = <data> ) ) INTO TABLE mt_value.
+            DATA temp743 TYPE z2ui5_cl_cci_pdf_designer=>ty_s_value.
+            CLEAR temp743.
+            temp743-path = <field>-path.
+            temp743-value = zabapdoc_cl_adoc_pdf_form=>resolve( val = ls_field-info data = <data> ).
+            INSERT temp743 INTO TABLE mt_value.
           ENDIF.
       ENDCASE.
       INSERT ls_field INTO TABLE mt_field.
@@ -3516,7 +3638,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF val < 1 OR val > lines( mt_field ).
       RETURN.
     ENDIF.
-    ls_field = mt_field[ val ].
+    FIELD-SYMBOLS <temp744> LIKE LINE OF mt_field.
+    DATA temp745 LIKE sy-tabix.
+    temp745 = sy-tabix.
+    READ TABLE mt_field INDEX val ASSIGNING <temp744>.
+    sy-tabix = temp745.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_field = <temp744>.
 
     " the selected element, when there is one
     lv_type = ``.
@@ -3534,9 +3664,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           RETURN.
         ENDIF.
         " with the format it is printed in, for the user who prints
+        DATA temp12 TYPE xsdboolean.
+        temp12 = boolc( lv_type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode ).
         <element>-text = <element>-text && placeholder(
                              path  = ls_field-path
-                             plain = xsdbool( lv_type = zabapdoc_cl_adoc_pdf_form=>cs_type-barcode ) ).
+                             plain = temp12 ).
 
       WHEN zabapdoc_cl_adoc_pdf_form=>cs_field_kind-table.
         " the rows of a selected REPEAT element
@@ -3667,7 +3799,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDIF.
     IF ms_edit-symbology <> ms_edit_sent-symbology.
       " Code 128 is the default, which the form leaves out
-      <element>-symbology = COND #( WHEN ms_edit-symbology <> `CODE128` THEN ms_edit-symbology ).
+      DATA temp746 TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_element-symbology.
+      IF ms_edit-symbology <> `CODE128`.
+        temp746 = ms_edit-symbology.
+      ELSE.
+        CLEAR temp746.
+      ENDIF.
+      <element>-symbology = temp746.
     ENDIF.
     IF ms_edit-sum <> ms_edit_sent-sum.
       <element>-options-t_sum = text_names( ms_edit-sum ).
@@ -3689,7 +3827,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDIF.
     IF ms_edit-border <> ms_edit_sent-border.
       " the grid is the default, which the form leaves out
-      <element>-options-border = COND #( WHEN ms_edit-border <> `GRID` THEN ms_edit-border ).
+      DATA temp747 TYPE zabapdoc_cl_adoc_pdf_layout=>ty_s_table_options-border.
+      IF ms_edit-border <> `GRID`.
+        temp747 = ms_edit-border.
+      ELSE.
+        CLEAR temp747.
+      ENDIF.
+      <element>-options-border = temp747.
     ENDIF.
     IF ms_edit-header_fill <> ms_edit_sent-header_fill.
       <element>-options-header_fill = ms_edit-header_fill.
@@ -3722,7 +3866,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_row-name = <element>-name.
         " the canvas has no HTML: it shows what the text says in the box of
         " the element, to be moved and sized there - design_store keeps the HTML
-        lv_html = xsdbool( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-html ).
+        DATA temp13 TYPE xsdboolean.
+        temp13 = boolc( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-html ).
+        lv_html = temp13.
         IF lv_html = abap_true.
           ls_row-type = zabapdoc_cl_adoc_pdf_form=>cs_type-text.
         ENDIF.
@@ -3833,7 +3979,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         lv_index = <row>-id.
       ENDIF.
       IF lv_index >= 1 AND lv_index <= lines( mt_element ).
-        ls_element = mt_element[ lv_index ].
+        FIELD-SYMBOLS <temp748> LIKE LINE OF mt_element.
+        DATA temp749 LIKE sy-tabix.
+        temp749 = sy-tabix.
+        READ TABLE mt_element INDEX lv_index ASSIGNING <temp748>.
+        sy-tabix = temp749.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+        ls_element = <temp748>.
         IF lv_index = mv_selected.
           lv_selected = lines( lt_element ) + 1.
         ENDIF.
@@ -3842,8 +3996,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ENDIF.
       " an HTML text was a text on the canvas: its place and its size are
       " news, what it says there is not - the HTML stays
-      lv_html = xsdbool( lv_index > 0 AND ls_element-type = zabapdoc_cl_adoc_pdf_form=>cs_type-html
-                         AND <row>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-text ).
+      DATA temp14 TYPE xsdboolean.
+      temp14 = boolc( lv_index > 0 AND ls_element-type = zabapdoc_cl_adoc_pdf_form=>cs_type-html
+AND <row>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-text ).
+      lv_html = temp14.
       IF lv_html = abap_false.
         ls_element-type = <row>-type.
         ls_element-text = <row>-text.
@@ -3882,7 +4038,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     LOOP AT mt_element INTO ls_element WHERE hidden = abap_true.
       lv_index = sy-tabix.
       lv_id = |{ lv_index }|.
-      IF line_exists( mt_design_sent[ id = lv_id ] ).
+      DATA temp750 LIKE sy-subrc.
+      DATA temp751 LIKE sy-tabix.
+      temp751 = sy-tabix.
+      READ TABLE mt_design_sent WITH KEY id = lv_id TRANSPORTING NO FIELDS.
+      temp750 = sy-subrc.
+      sy-tabix = temp751.
+      IF temp750 = 0.
         CONTINUE.
       ENDIF.
       lv_at = lines( lt_element ) + 1.
@@ -3917,7 +4079,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lv_width  TYPE string.
     DATA lv_line   TYPE string.
 
-    SPLIT val AT |\n| INTO TABLE DATA(lt_line).
+    TYPES temp226 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_line TYPE temp226.
+    SPLIT val AT |\n| INTO TABLE lt_line.
     LOOP AT lt_line INTO lv_line.
       IF lv_line IS INITIAL.
         CONTINUE.
@@ -4053,7 +4217,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                                                                                                      sep   = `, ` ) }|.
               ENDIF.
             ELSE.
-              lo_image = NEW #( content = <element>-image resource = `Im1` ).
+              CREATE OBJECT lo_image EXPORTING content = <element>-image resource = `Im1`.
               ms_edit-image_info = |{ lo_image->format( ) }, { lo_image->width( ) } x { lo_image->height( ) } pixels, | &&
                                    |{ xstrlen( <element>-image ) } bytes in the form|.
             ENDIF.
@@ -4078,13 +4242,21 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " a box is always at its position; a text or a line may be, and in an
     " absolute form everything is
     lv_absolute = ms_head-absolute.
-    lv_fixed = xsdbool( <element>-fixed = abap_true OR lv_absolute = abap_true OR <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect ).
-    lv_choice = xsdbool( lv_absolute = abap_false ).
+    DATA temp15 TYPE xsdboolean.
+    temp15 = boolc( <element>-fixed = abap_true OR lv_absolute = abap_true OR <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-rect ).
+    lv_fixed = temp15.
+    DATA temp16 TYPE xsdboolean.
+    temp16 = boolc( lv_absolute = abap_false ).
+    lv_choice = temp16.
 
     ms_show-element = abap_true.
     " what may depend on the data, and what may be repeated
-    ms_show-condition = xsdbool( <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-page_break ).
-    ms_show-block = xsdbool( <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-repeat AND <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-page_break ).
+    DATA temp17 TYPE xsdboolean.
+    temp17 = boolc( <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-page_break ).
+    ms_show-condition = temp17.
+    DATA temp18 TYPE xsdboolean.
+    temp18 = boolc( <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-repeat AND <element>-type <> zabapdoc_cl_adoc_pdf_form=>cs_type-page_break ).
+    ms_show-block = temp18.
     CASE <element>-type.
       WHEN zabapdoc_cl_adoc_pdf_form=>cs_type-text.
         ms_show-text = abap_true.
@@ -4110,7 +4282,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ms_show-rotate = lv_fixed.
       WHEN zabapdoc_cl_adoc_pdf_form=>cs_type-image.
         ms_show-image = abap_true.
-        ms_show-bytes = xsdbool( <element>-image IS NOT INITIAL ).
+        DATA temp19 TYPE xsdboolean.
+        temp19 = boolc( <element>-image IS NOT INITIAL ).
+        ms_show-bytes = temp19.
         ms_show-fixed = lv_choice.
         ms_show-position = lv_fixed.
         ms_show-width = abap_true.
@@ -4157,7 +4331,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ENDCASE.
 
     " what is on every page can be on some of them
-    ms_show-pages = xsdbool( ms_show-position = abap_true AND <element>-every_page = abap_true ).
+    DATA temp20 TYPE xsdboolean.
+    temp20 = boolc( ms_show-position = abap_true AND <element>-every_page = abap_true ).
+    ms_show-pages = temp20.
 
     " what has a colour of its own - an image, a block and a space have none
     CASE <element>-type.
@@ -4170,11 +4346,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " given an attribute for
     IF ms_show-text = abap_true OR ms_show-barcode = abap_true OR ms_show-html = abap_true.
       insert_list( ).
-      ms_show-insert = xsdbool( mt_insert IS NOT INITIAL ).
+      DATA temp21 TYPE xsdboolean.
+      temp21 = boolc( mt_insert IS NOT INITIAL ).
+      ms_show-insert = temp21.
     ENDIF.
-    ms_show-declare = xsdbool( declare_names( ) IS NOT INITIAL ).
-    ms_show-ref = xsdbool( ( ms_show-text = abap_true OR ms_show-html = abap_true ) AND ms_show-insert = abap_true
-                           AND ( mv_field_format = `amount` OR mv_field_format = `quantity` ) ).
+    DATA temp22 TYPE xsdboolean.
+    temp22 = boolc( declare_names( ) IS NOT INITIAL ).
+    ms_show-declare = temp22.
+    DATA temp23 TYPE xsdboolean.
+    temp23 = boolc( ( ms_show-text = abap_true OR ms_show-html = abap_true ) AND ms_show-insert = abap_true
+AND ( mv_field_format = `amount` OR mv_field_format = `quantity` ) ).
+    ms_show-ref = temp23.
 
     " what a condition can name - a value that is filled, a table that has
     " rows - and the blocks an element can be one of
@@ -4183,16 +4365,25 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       INSERT <field> INTO TABLE mt_choice_cond.
     ENDLOOP.
     LOOP AT mt_element ASSIGNING <block> WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat AND name IS NOT INITIAL.
-      INSERT VALUE #( path = <block>-name ) INTO TABLE mt_choice_block.
+      DATA temp752 TYPE z2ui5_cl_pdf_editor=>ty_s_field.
+      CLEAR temp752.
+      temp752-path = <block>-name.
+      INSERT temp752 INTO TABLE mt_choice_block.
     ENDLOOP.
 
     " the groups that have something to show
-    ms_show-look = xsdbool( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true
-                            OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true
-                            OR ms_show-rtl = abap_true OR ms_show-dash = abap_true OR ms_show-leading = abap_true ).
-    ms_show-place = xsdbool( ms_show-fixed = abap_true OR ms_show-position = abap_true OR ms_show-width = abap_true
-                             OR ms_show-height = abap_true OR ms_show-rotate = abap_true ).
-    ms_show-more = xsdbool( ms_show-condition = abap_true OR ms_show-block = abap_true OR ms_show-bookmark = abap_true ).
+    DATA temp24 TYPE xsdboolean.
+    temp24 = boolc( ms_show-color = abap_true OR ms_show-font = abap_true OR ms_show-fill = abap_true
+OR ms_show-align = abap_true OR ms_show-markup = abap_true OR ms_show-radius = abap_true
+OR ms_show-rtl = abap_true OR ms_show-dash = abap_true OR ms_show-leading = abap_true ).
+    ms_show-look = temp24.
+    DATA temp25 TYPE xsdboolean.
+    temp25 = boolc( ms_show-fixed = abap_true OR ms_show-position = abap_true OR ms_show-width = abap_true
+OR ms_show-height = abap_true OR ms_show-rotate = abap_true ).
+    ms_show-place = temp25.
+    DATA temp26 TYPE xsdboolean.
+    temp26 = boolc( ms_show-condition = abap_true OR ms_show-block = abap_true OR ms_show-bookmark = abap_true ).
+    ms_show-more = temp26.
 
   ENDMETHOD.
 
@@ -4212,9 +4403,20 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ls_element-source = `T_ITEMS`.
         ls_element-font = `Helvetica`.
         ls_element-size = 9.
-        ls_element-t_column = VALUE #(
-            ( name = `POS` title = `Pos` width = 15 align = `R` )
-            ( name = `TEXT` title = `Text` width = 0 align = `L` ) ).
+        DATA temp753 TYPE zabapdoc_cl_adoc_pdf_form=>ty_t_column.
+        CLEAR temp753.
+        DATA temp754 LIKE LINE OF temp753.
+        temp754-name = `POS`.
+        temp754-title = `Pos`.
+        temp754-width = 15.
+        temp754-align = `R`.
+        INSERT temp754 INTO TABLE temp753.
+        temp754-name = `TEXT`.
+        temp754-title = `Text`.
+        temp754-width = 0.
+        temp754-align = `L`.
+        INSERT temp754 INTO TABLE temp753.
+        ls_element-t_column = temp753.
         " of the first table of the class, when it has one: two of its columns
         LOOP AT mt_field INTO ls_field WHERE kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-table.
           ls_element-source = ls_field-path.
@@ -4225,9 +4427,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           IF lines( ls_element-t_column ) = 2.
             EXIT.
           ENDIF.
-          INSERT VALUE #( name  = ls_field-path
-                          title = ls_field-path
-                          align = `L` ) INTO TABLE ls_element-t_column.
+          DATA temp755 TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_column.
+          CLEAR temp755.
+          temp755-name = ls_field-path.
+          temp755-title = ls_field-path.
+          temp755-align = `L`.
+          INSERT temp755 INTO TABLE ls_element-t_column.
         ENDLOOP.
       WHEN zabapdoc_cl_adoc_pdf_form=>cs_type-rect.
         ls_element-fixed = abap_true.
@@ -4318,7 +4523,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    ls_element = mt_element[ mv_selected ].
+    FIELD-SYMBOLS <temp756> LIKE LINE OF mt_element.
+    DATA temp757 LIKE sy-tabix.
+    temp757 = sy-tabix.
+    READ TABLE mt_element INDEX mv_selected ASSIGNING <temp756>.
+    sy-tabix = temp757.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_element = <temp756>.
     DELETE mt_element INDEX mv_selected.
     INSERT ls_element INTO mt_element INDEX lv_target.
     mv_selected = lv_target.
@@ -4363,7 +4576,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    ls_element = mt_element[ index ].
+    FIELD-SYMBOLS <temp758> LIKE LINE OF mt_element.
+    DATA temp759 LIKE sy-tabix.
+    temp759 = sy-tabix.
+    READ TABLE mt_element INDEX index ASSIGNING <temp758>.
+    sy-tabix = temp759.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_element = <temp758>.
     IF ls_element-name IS NOT INITIAL.
       ls_element-name = |{ ls_element-name } copy|.
       IF ls_element-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat.
@@ -4412,7 +4633,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       lv_target = lv_target - 1.
     ENDIF.
 
-    ls_element = mt_element[ from ].
+    FIELD-SYMBOLS <temp760> LIKE LINE OF mt_element.
+    DATA temp761 LIKE sy-tabix.
+    temp761 = sy-tabix.
+    READ TABLE mt_element INDEX from ASSIGNING <temp760>.
+    sy-tabix = temp761.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_element = <temp760>.
     DELETE mt_element INDEX from.
     INSERT ls_element INTO mt_element INDEX lv_target.
     mv_selected = lv_target.
@@ -4547,13 +4776,25 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         lv_bytes = lv_bytes + undo_bytes( <step>-form ).
       ENDLOOP.
       WHILE lines( mt_undo ) > 1 AND lv_bytes > c_undo_bytes.
-        lv_bytes = lv_bytes - undo_bytes( mt_undo[ 1 ]-form ).
+        FIELD-SYMBOLS <temp762> LIKE LINE OF mt_undo.
+        DATA temp763 LIKE sy-tabix.
+        temp763 = sy-tabix.
+        READ TABLE mt_undo INDEX 1 ASSIGNING <temp762>.
+        sy-tabix = temp763.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+        lv_bytes = lv_bytes - undo_bytes( <temp762>-form ).
         DELETE mt_undo INDEX 1.
       ENDWHILE.
     ENDIF.
     ms_undo_now-selected = mv_selected.
-    mv_can_undo = xsdbool( mt_undo IS NOT INITIAL ).
-    mv_can_redo = xsdbool( mt_redo IS NOT INITIAL ).
+    DATA temp27 TYPE xsdboolean.
+    temp27 = boolc( mt_undo IS NOT INITIAL ).
+    mv_can_undo = temp27.
+    DATA temp28 TYPE xsdboolean.
+    temp28 = boolc( mt_redo IS NOT INITIAL ).
+    mv_can_redo = temp28.
 
   ENDMETHOD.
 
@@ -4566,14 +4807,30 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       IF mt_redo IS INITIAL.
         RETURN.
       ENDIF.
-      ls_step = mt_redo[ lines( mt_redo ) ].
+      FIELD-SYMBOLS <temp764> LIKE LINE OF mt_redo.
+      DATA temp765 LIKE sy-tabix.
+      temp765 = sy-tabix.
+      READ TABLE mt_redo INDEX lines( mt_redo ) ASSIGNING <temp764>.
+      sy-tabix = temp765.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      ls_step = <temp764>.
       DELETE mt_redo INDEX lines( mt_redo ).
       INSERT ms_undo_now INTO TABLE mt_undo.
     ELSE.
       IF mt_undo IS INITIAL.
         RETURN.
       ENDIF.
-      ls_step = mt_undo[ lines( mt_undo ) ].
+      FIELD-SYMBOLS <temp766> LIKE LINE OF mt_undo.
+      DATA temp767 LIKE sy-tabix.
+      temp767 = sy-tabix.
+      READ TABLE mt_undo INDEX lines( mt_undo ) ASSIGNING <temp766>.
+      sy-tabix = temp767.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      ls_step = <temp766>.
       DELETE mt_undo INDEX lines( mt_undo ).
       INSERT ms_undo_now INTO TABLE mt_redo.
     ENDIF.
@@ -4606,23 +4863,36 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " the keys are the form's while its elements are on screen. The code
     " editor and the text of a dialog have a Ctrl+Z of their own, which a
     " bound key would take from them
-    lv_on = xsdbool( mv_tab <> `CLASS` AND mv_popup = abap_false ).
+    DATA temp29 TYPE xsdboolean.
+    temp29 = boolc( mv_tab <> `CLASS` AND mv_popup = abap_false ).
+    lv_on = temp29.
     IF lv_on = mv_keys.
       RETURN.
     ENDIF.
     mv_keys = lv_on.
 
-    lt_key = VALUE #( ( `Ctrl+Z=UNDO_KEY` ) ( `Meta+Z=UNDO_KEY` )
-                      ( `Ctrl+Y=REDO_KEY` ) ( `Ctrl+Shift+Z=REDO_KEY` ) ( `Meta+Shift+Z=REDO_KEY` )
-                      ( `Ctrl+D=DUPLICATE_KEY` ) ( `Meta+D=DUPLICATE_KEY` ) ).
+    DATA temp768 TYPE string_table.
+    CLEAR temp768.
+    INSERT `Ctrl+Z=UNDO_KEY` INTO TABLE temp768.
+    INSERT `Meta+Z=UNDO_KEY` INTO TABLE temp768.
+    INSERT `Ctrl+Y=REDO_KEY` INTO TABLE temp768.
+    INSERT `Ctrl+Shift+Z=REDO_KEY` INTO TABLE temp768.
+    INSERT `Meta+Shift+Z=REDO_KEY` INTO TABLE temp768.
+    INSERT `Ctrl+D=DUPLICATE_KEY` INTO TABLE temp768.
+    INSERT `Meta+D=DUPLICATE_KEY` INTO TABLE temp768.
+    lt_key = temp768.
     LOOP AT lt_key INTO lv_key.
       SPLIT lv_key AT `=` INTO lv_combo lv_event.
       " without the name of an event a key is free again
       IF lv_on = abap_false.
         CLEAR lv_event.
       ENDIF.
+      DATA temp770 TYPE string_table.
+      CLEAR temp770.
+      INSERT lv_combo INTO TABLE temp770.
+      INSERT lv_event INTO TABLE temp770.
       client->follow_up_action( val   = z2ui5_if_client=>cs_event-keyboard_shortcut
-                                t_arg = VALUE string_table( ( lv_combo ) ( lv_event ) ) ).
+                                t_arg = temp770 ).
     ENDLOOP.
 
   ENDMETHOD.
@@ -4635,8 +4905,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ELSE.
       mv_pane = `ELEMENT`.
     ENDIF.
-    ms_pane-form = xsdbool( mv_pane = `FORM` ).
-    ms_pane-element = xsdbool( mv_pane = `ELEMENT` ).
+    DATA temp30 TYPE xsdboolean.
+    temp30 = boolc( mv_pane = `FORM` ).
+    ms_pane-form = temp30.
+    DATA temp31 TYPE xsdboolean.
+    temp31 = boolc( mv_pane = `ELEMENT` ).
+    ms_pane-element = temp31.
 
   ENDMETHOD.
 
@@ -4657,6 +4931,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " the colours the form has already: a form is printed in few of them
     lv_used = colors_used( ).
     IF lv_used IS NOT INITIAL.
+      DATA temp772 TYPE string_table.
+      CLEAR temp772.
+      INSERT field INTO TABLE temp772.
+      INSERT `${$parameters>/value}` INTO TABLE temp772.
       box->tag( `Label`
           )->a( n = `text`  v = `In this form`
           )->a( n = `class` v = `sapUiTinyMarginBegin sapUiTinyMarginTop`
@@ -4664,18 +4942,22 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
               )->a( n = `colors`      t = lv_used
               )->a( n = `colorSelect` v = client->_event(
                                             val   = `COLOR_SET`
-                                            t_arg = VALUE #( ( field ) ( `${$parameters>/value}` ) ) )
+                                            t_arg = temp772 )
           )->tag( `Label`
               )->a( n = `text`  v = `Others`
               )->a( n = `class` v = `sapUiTinyMarginBegin` ).
     ENDIF.
 
     " the colours a business form is printed in
+    DATA temp774 TYPE string_table.
+    CLEAR temp774.
+    INSERT field INTO TABLE temp774.
+    INSERT `${$parameters>/value}` INTO TABLE temp774.
     box->tag( `ColorPalette`
         )->a( n = `colors`      v = `#000000,#444444,#666666,#999999,#CCCCCC,#E8E8E8,#FFFFFF,#C00000,#E46C0A,#FFC000,#00803C,#0070F2,#1F3864,#7030A0,#FDF5D0`
         )->a( n = `colorSelect` v = client->_event(
                                       val   = `COLOR_SET`
-                                      t_arg = VALUE #( ( field ) ( `${$parameters>/value}` ) ) ) ).
+                                      t_arg = temp774 ) ).
 
     box->ele( `footer`
         )->ele( `Toolbar`
@@ -4722,8 +5004,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     LOOP AT mt_clip INTO ls_element WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat AND name IS NOT INITIAL.
       lv_name = block_name( ls_element-name ).
       IF lv_name <> ls_element-name.
-        INSERT VALUE #( path  = block_key( ls_element-name )
-                        value = lv_name ) INTO TABLE lt_block.
+        DATA temp776 TYPE z2ui5_cl_cci_pdf_designer=>ty_s_value.
+        CLEAR temp776.
+        temp776-path = block_key( ls_element-name ).
+        temp776-value = lv_name.
+        INSERT temp776 INTO TABLE lt_block.
       ENDIF.
     ENDLOOP.
 
@@ -4797,7 +5082,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     READ TABLE mt_element INDEX mv_selected ASSIGNING <element>.
     lv_key = block_key( <element>-name ).
-    lv_block = xsdbool( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat ).
+    DATA temp32 TYPE xsdboolean.
+    temp32 = boolc( <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat ).
+    lv_block = temp32.
     <element>-name = name.
     IF lv_block = abap_false OR lv_key IS INITIAL OR name IS INITIAL OR block_name( lv_key ) <> lv_key.
       RETURN.
@@ -4839,8 +5126,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       READ TABLE mt_element INDEX lv_index ASSIGNING <element>.
       IF <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-repeat AND <element>-name IS NOT INITIAL.
         " the name element_copy( ) gives the copy
-        INSERT VALUE #( path  = block_key( <element>-name )
-                        value = block_name( |{ <element>-name } copy| ) ) INTO TABLE lt_block.
+        DATA temp777 TYPE z2ui5_cl_cci_pdf_designer=>ty_s_value.
+        CLEAR temp777.
+        temp777-path = block_key( <element>-name ).
+        temp777-value = block_name( |{ <element>-name } copy| ).
+        INSERT temp777 INTO TABLE lt_block.
       ENDIF.
     ENDLOOP.
 
@@ -4895,8 +5185,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ELSEIF val CS `Courier`.
       family = `Courier`.
     ENDIF.
-    bold = xsdbool( val CS `Bold` ).
-    italic = xsdbool( val CS `Oblique` OR val CS `Italic` ).
+    DATA temp33 TYPE xsdboolean.
+    temp33 = boolc( val CS `Bold` ).
+    bold = temp33.
+    DATA temp34 TYPE xsdboolean.
+    temp34 = boolc( val CS `Oblique` OR val CS `Italic` ).
+    italic = temp34.
 
   ENDMETHOD.
 
@@ -4950,7 +5244,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           OR strlen( lv_name ) > 30.
         CONTINUE.
       ENDIF.
-      IF NOT line_exists( result[ table_line = lv_name ] ).
+      DATA temp778 LIKE sy-subrc.
+      READ TABLE result WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
+      temp778 = sy-subrc.
+      IF NOT temp778 = 0.
         INSERT lv_name INTO TABLE result.
       ENDIF.
     ENDLOOP.
@@ -4976,7 +5273,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " where the public section ends: the next section, or the class
     lv_upper = to_upper( mv_definition ).
     lv_at = -1.
-    lt_end = VALUE #( ( `PROTECTED SECTION` ) ( `PRIVATE SECTION` ) ( `ENDCLASS` ) ).
+    DATA temp779 TYPE string_table.
+    CLEAR temp779.
+    INSERT `PROTECTED SECTION` INTO TABLE temp779.
+    INSERT `PRIVATE SECTION` INTO TABLE temp779.
+    INSERT `ENDCLASS` INTO TABLE temp779.
+    lt_end = temp779.
     LOOP AT lt_end INTO lv_end.
       lv_found = find( val = lv_upper
                        sub = lv_end ).
@@ -5017,7 +5319,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     mv_sample = id.
     LOOP AT mt_gallery ASSIGNING <row>.
-      <row>-selected = xsdbool( <row>-id = id ).
+      DATA temp35 TYPE xsdboolean.
+      temp35 = boolc( <row>-id = id ).
+      <row>-selected = temp35.
     ENDLOOP.
 
     " the form as it prints with the sample values of its class
@@ -5145,7 +5449,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           lv_found = abap_false.
           EXIT.
         ENDIF.
-        lr_at = REF #( <next> ).
+        GET REFERENCE OF <next> INTO lr_at.
       ENDLOOP.
       IF lv_found = abap_false.
         CONTINUE.
@@ -5317,7 +5621,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             lv_name = to_upper( lv_name ).
             ASSIGN COMPONENT lv_name OF STRUCTURE <target> TO <child>.
             IF sy-subrc = 0.
-              lr_child = REF #( <child> ).
+              GET REFERENCE OF <child> INTO lr_child.
             ENDIF.
           ENDIF.
           json_value( EXPORTING json   = json
@@ -5465,8 +5769,11 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         ENDIF.
         ASSIGN COMPONENT ls_field-path OF STRUCTURE <data> TO <table>.
         IF sy-subrc = 0.
-          INSERT VALUE #( path  = ls_field-path
-                          value = |{ lines( <table> ) }| ) INTO TABLE mt_sample.
+          DATA temp781 TYPE z2ui5_cl_cci_pdf_designer=>ty_s_value.
+          CLEAR temp781.
+          temp781-path = ls_field-path.
+          temp781-value = |{ lines( <table> ) }|.
+          INSERT temp781 INTO TABLE mt_sample.
         ENDIF.
       ENDLOOP.
     ENDIF.
@@ -5541,7 +5848,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF mv_selected < 1 OR mv_selected > lines( mt_element ).
       RETURN.
     ENDIF.
-    ls_from = mt_element[ mv_selected ].
+    FIELD-SYMBOLS <temp782> LIKE LINE OF mt_element.
+    DATA temp783 LIKE sy-tabix.
+    temp783 = sy-tabix.
+    READ TABLE mt_element INDEX mv_selected ASSIGNING <temp782>.
+    sy-tabix = temp783.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_from = <temp782>.
 
     " what a text, a barcode, a table and HTML have in common with it - the
     " alignment only from text to text; a line and a box take the colour
@@ -5590,7 +5905,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       lv_color = |#{ lv_color }|.
-      IF line_exists( lt_color[ table_line = lv_color ] ) OR lines( lt_color ) >= 15.
+      DATA temp784 LIKE sy-subrc.
+      READ TABLE lt_color WITH KEY table_line = lv_color TRANSPORTING NO FIELDS.
+      temp784 = sy-subrc.
+      IF temp784 = 0 OR lines( lt_color ) >= 15.
         CONTINUE.
       ENDIF.
       INSERT lv_color INTO TABLE lt_color.
@@ -5725,9 +6043,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ls_problem-icon = `sap-icon://tag`.
       CASE ls_unknown-part.
         WHEN zabapdoc_cl_adoc_pdf_form=>cs_part-source.
-          ls_problem-text = COND #( WHEN ls_unknown-name IS INITIAL
-                                    THEN `No table to take the rows from`
-                                    ELSE |{ to_upper( ls_unknown-name ) } is no table of the class| ).
+          DATA temp785 TYPE z2ui5_cl_pdf_editor=>ty_s_problem-text.
+          IF ls_unknown-name IS INITIAL.
+            temp785 = `No table to take the rows from`.
+          ELSE.
+            temp785 = |{ to_upper( ls_unknown-name ) } is no table of the class|.
+          ENDIF.
+          ls_problem-text = temp785.
           " the source of an image is a field that holds its bytes
           READ TABLE mt_element INDEX ls_unknown-element ASSIGNING <element>.
           IF sy-subrc = 0 AND <element>-type = zabapdoc_cl_adoc_pdf_form=>cs_type-image.
@@ -5907,10 +6229,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                     )->a( n = `value` v = `{VALUE}` ).
 
     " the data of a real document: what a program has, as JSON
+    DATA temp36 TYPE xsdboolean.
+    temp36 = boolc( mv_sample_json IS NOT INITIAL ).
     dialog->ele( `Panel`
         )->a( n = `headerText` v = `The data of a real document, as JSON`
         )->a( n = `expandable` v = `true`
-        )->a( n = `expanded`   b = xsdbool( mv_sample_json IS NOT INITIAL )
+        )->a( n = `expanded`   b = temp36
         )->tag( `Text`
             )->a( n = `text` t = `An object with the attributes of the class as its names: values, structures as objects, tables as arrays of ` &&
                                   `objects. It replaces the sample values and the rows of the tables; what is typed above goes on top. ` &&
@@ -5956,13 +6280,21 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                       with = |/{ index - 1 }/| ).
 
     popup = z2ui5_cl_ui5_view_builder=>factory( ).
+    FIELD-SYMBOLS <temp786> LIKE LINE OF mt_column.
+    DATA temp787 LIKE sy-tabix.
+    temp787 = sy-tabix.
+    READ TABLE mt_column INDEX index ASSIGNING <temp786>.
+    sy-tabix = temp787.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     dialog = popup->ele( n = `FragmentDefinition` ns = `core`
         )->a( n = `xmlns`      v = `sap.m`
         )->a( n = `xmlns:core` v = `sap.ui.core`
         )->a( n = `xmlns:f`    v = `sap.ui.layout.form`
         )->ele( `Dialog`
             )->a( n = `afterClose`   v = client->_event( `POPUP_CLOSED` )
-            )->a( n = `title`        t = |Column { mt_column[ index ]-name }: its values as barcodes|
+            )->a( n = `title`        t = |Column { <temp786>-name }: its values as barcodes|
             )->a( n = `contentWidth` v = `26rem` ).
     form = dialog->ele( n = `SimpleForm` ns = `f`
         )->a( n = `editable` v = `true`
@@ -6027,7 +6359,15 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF from < lv_target.
       lv_target = lv_target - 1.
     ENDIF.
-    ls_column = <element>-t_column[ from ].
+    FIELD-SYMBOLS <temp788> LIKE LINE OF <element>-t_column.
+    DATA temp789 LIKE sy-tabix.
+    temp789 = sy-tabix.
+    READ TABLE <element>-t_column INDEX from ASSIGNING <temp788>.
+    sy-tabix = temp789.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_column = <temp788>.
     DELETE <element>-t_column INDEX from.
     INSERT ls_column INTO <element>-t_column INDEX lv_target.
 
@@ -6141,7 +6481,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lv_changed TYPE abap_bool.
 
     " a form with changes is not replaced without a word
-    lv_changed = xsdbool( confirmed = abap_false AND mt_undo IS NOT INITIAL AND mt_element IS NOT INITIAL ).
+    DATA temp37 TYPE xsdboolean.
+    temp37 = boolc( confirmed = abap_false AND mt_undo IS NOT INITIAL AND mt_element IS NOT INITIAL ).
+    lv_changed = temp37.
 
     " an Adobe form: its layout is the template of the XML Forms
     " Architecture, which names its namespace; its context and its
@@ -6357,7 +6699,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       RETURN.
     ENDIF.
     refresh( ).
-    mv_xdp_typed = xsdbool( ls_result-t_type IS NOT INITIAL ).
+    DATA temp38 TYPE xsdboolean.
+    temp38 = boolc( ls_result-t_type IS NOT INITIAL ).
+    mv_xdp_typed = temp38.
 
     " a type this system does not have declares nothing the form could
     " name: then the class declares texts, as without an interface
@@ -6370,7 +6714,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       ENDLOOP.
       lv_types = substring( val = lv_types
                             off = 2 ).
-      INSERT |The types of the interface are not all known here ({ lv_types }) - the class declares texts for what the form names|
+      DATA temp790 LIKE LINE OF ls_result-t_note.
+      temp790 = |The types of the interface are not all known here ({ lv_types }) - the class declares texts for what the form names|.
+      INSERT temp790
              INTO TABLE ls_result-t_note.
       mv_xdp_typed = abap_false.
       CLEAR mv_definition.
@@ -6444,8 +6790,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     ms_draft-prefix = cs_draft-prefix.
     ms_draft-key = cs_draft-key.
     ms_draft-value = draft_text( ).
+    DATA temp791 TYPE string_table.
+    CLEAR temp791.
+    DATA temp89 LIKE LINE OF temp791.
+    temp89 = |${ client->_bind( ms_draft ) }|.
+    INSERT temp89 INTO TABLE temp791.
     client->follow_up_action( val   = z2ui5_if_client=>cs_event-store_data
-                              t_arg = VALUE string_table( ( |${ client->_bind( ms_draft ) }| ) ) ).
+                              t_arg = temp791 ).
 
   ENDMETHOD.
 
@@ -6474,8 +6825,9 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
       LOOP AT lt_line INTO lv_line.
         IF strlen( lv_line ) > strlen( c_note ) AND substring( val = lv_line
                                                                len = strlen( c_note ) ) = c_note.
-          INSERT substring( val = lv_line
-                            off = strlen( c_note ) ) INTO TABLE lt_note.
+          DATA temp1 TYPE string.
+          temp1 = substring( val = lv_line off = strlen( c_note ) ).
+          INSERT temp1 INTO TABLE lt_note.
         ENDIF.
       ENDLOOP.
     ENDIF.
@@ -6617,7 +6969,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
           lv_wide = lo_svg->width( ).
           lv_high = lo_svg->height( ).
         ELSE.
-          lo_image = NEW #( content = lv_bytes resource = `Im1` ).
+          CREATE OBJECT lo_image EXPORTING content = lv_bytes resource = `Im1`.
           lv_wide = lo_image->width( ).
           lv_high = lo_image->height( ).
         ENDIF.
@@ -6717,7 +7069,12 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
                    occ  = 0 ) AT `,` INTO TABLE lt_part.
     LOOP AT lt_part INTO lv_part.
       lv_part = to_upper( condense( lv_part ) ).
-      IF lv_part IS NOT INITIAL AND NOT line_exists( result[ table_line = lv_part ] ).
+      DATA temp793 LIKE sy-subrc.
+      IF lv_part IS NOT INITIAL.
+        READ TABLE result WITH KEY table_line = lv_part TRANSPORTING NO FIELDS.
+        temp793 = sy-subrc.
+      ENDIF.
+      IF lv_part IS NOT INITIAL AND NOT temp793 = 0.
         INSERT lv_part INTO TABLE result.
       ENDIF.
     ENDLOOP.
@@ -6732,11 +7089,23 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     LOOP AT mt_unknown INTO ls_unknown WHERE element = index.
       CASE ls_unknown-part.
         WHEN zabapdoc_cl_adoc_pdf_form=>cs_part-source.
-          lv_text = COND #( WHEN ls_unknown-name IS INITIAL
-                            THEN `no table`
-                            ELSE to_upper( ls_unknown-name ) ).
+          DATA temp794 TYPE string.
+          IF ls_unknown-name IS INITIAL.
+            temp794 = `no table`.
+          ELSE.
+            temp794 = to_upper( ls_unknown-name ).
+          ENDIF.
+          lv_text = temp794.
         WHEN zabapdoc_cl_adoc_pdf_form=>cs_part-column.
-          lv_text = |{ to_upper( mt_element[ index ]-source ) }-{ to_upper( ls_unknown-name ) }|.
+          FIELD-SYMBOLS <temp795> LIKE LINE OF mt_element.
+          DATA temp796 LIKE sy-tabix.
+          temp796 = sy-tabix.
+          READ TABLE mt_element INDEX index ASSIGNING <temp795>.
+          sy-tabix = temp796.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          lv_text = |{ to_upper( <temp795>-source ) }-{ to_upper( ls_unknown-name ) }|.
         WHEN zabapdoc_cl_adoc_pdf_form=>cs_part-condition.
           lv_text = |condition { to_upper( ls_unknown-name ) }|.
         WHEN zabapdoc_cl_adoc_pdf_form=>cs_part-block.
@@ -6744,7 +7113,10 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         WHEN OTHERS.
           lv_text = to_upper( ls_unknown-name ).
       ENDCASE.
-      IF NOT line_exists( result[ table_line = lv_text ] ).
+      DATA temp797 LIKE sy-subrc.
+      READ TABLE result WITH KEY table_line = lv_text TRANSPORTING NO FIELDS.
+      temp797 = sy-subrc.
+      IF NOT temp797 = 0.
         INSERT lv_text INTO TABLE result.
       ENDIF.
     ENDLOOP.
