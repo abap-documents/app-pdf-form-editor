@@ -140,6 +140,10 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS outside_the_page          FOR TESTING RAISING cx_static_check.
     METHODS help_and_used_colours     FOR TESTING RAISING cx_static_check.
     METHODS data_of_a_real_document   FOR TESTING RAISING cx_static_check.
+    METHODS json_behind_a_line_end    FOR TESTING RAISING cx_static_check.
+    METHODS name_too_long_to_declare  FOR TESTING RAISING cx_static_check.
+    METHODS unknown_names_all_listed  FOR TESTING RAISING cx_static_check.
+    METHODS canvas_keeps_column_title FOR TESTING RAISING cx_static_check.
     METHODS delete_key_in_the_list    FOR TESTING RAISING cx_static_check.
 
     "! The position of a field in the list of the data fields, 0 for none
@@ -1095,9 +1099,10 @@ CLASS ltcl_editor IMPLEMENTATION.
     LOOP AT ls_form-t_element ASSIGNING <element> WHERE type = zabapdoc_cl_adoc_pdf_form=>cs_type-text.
       IF lv_first = 0.
         lv_first = sy-tabix.
-      ELSEIF lv_other = 0.
-        lv_other = sy-tabix.
+        CONTINUE.
       ENDIF.
+      lv_other = sy-tabix.
+      EXIT.
     ENDLOOP.
     lv_table = first_of( zabapdoc_cl_adoc_pdf_form=>cs_type-table ).
     mo_test->event( val   = `SELECT`
@@ -1241,6 +1246,80 @@ CLASS ltcl_editor IMPLEMENTATION.
     lo_app = CAST /z2ui5/cl_pdf_editor( mo_test->app( ) ).
     cl_abap_unit_assert=>assert_differs( exp = `90000001` act = lo_app->mt_value[ path = `VBELN` ]-value ).
     cl_abap_unit_assert=>assert_differs( exp = `London` act = lo_app->mt_value[ path = `ADDRESS-CITY` ]-value ).
+  ENDMETHOD.
+
+  METHOD json_behind_a_line_end.
+    " what is copied out of a file may begin with a line end or a tab
+    DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
+    mo_test->event( `SAMPLE_EDIT` ).
+    mo_test->set_model( path = `/MV_SAMPLE_JSON`
+                        val  = |\n\t \{ "VBELN": "80004711" \}\n| ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_initial( mo_test->messages( ) ).
+    lo_app = CAST /z2ui5/cl_pdf_editor( mo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `80004711` act = lo_app->mt_value[ path = `VBELN` ]-value ).
+
+    " an array is JSON, and still not the data of a class
+    mo_test->event( `SAMPLE_EDIT` ).
+    mo_test->set_model( path = `/MV_SAMPLE_JSON`
+                        val  = |\n[ \{ "VBELN": "1" \} ]| ).
+    mo_test->event( `SAMPLE_APPLY` ).
+    cl_abap_unit_assert=>assert_not_initial( mo_test->messages( ) ).
+  ENDMETHOD.
+
+  METHOD name_too_long_to_declare.
+    " an attribute has 30 characters at most: a longer name is unknown to
+    " the class, and there is nothing to declare for it
+    DATA lv_text TYPE i.
+    lv_text = first_of( zabapdoc_cl_adoc_pdf_form=>cs_type-text ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_text - 1 }| ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = |\{{ repeat( val = `A` occ = 31 ) }\}| ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/UNKNOWN` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MS_SHOW/DECLARE` ) ).
+    mo_test->set_model( path = `/MS_EDIT/TEXT`
+                        val  = |\{{ repeat( val = `A` occ = 30 ) }\}| ).
+    mo_test->event( `APPLY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MS_SHOW/DECLARE` ) ).
+  ENDMETHOD.
+
+  METHOD unknown_names_all_listed.
+    " a name that begins another one of the list is listed too
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `0` ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/CONDITION`
+                        val  = `NO_FIELD_OLD` ).
+    mo_test->event( `APPLY` ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( `1` ) ) ).
+    mo_test->set_model( path = `/MS_EDIT/CONDITION`
+                        val  = `NO_FIELD` ).
+    mo_test->event( `APPLY` ).
+    mo_test->event( `CODE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_test->model( `/MV_UNKNOWN_ALL` ) CS `: NO_FIELD_OLD NO_FIELD.` ) ).
+  ENDMETHOD.
+
+  METHOD canvas_keeps_column_title.
+    " the canvas is given a title without the character that separates the
+    " parts of its row: a drag of another element does not take it away
+    DATA lv_table TYPE i.
+    DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( `DELIVERY_CANVAS` ) ) ).
+    lv_table = first_of( zabapdoc_cl_adoc_pdf_form=>cs_type-table ).
+    mo_test->event( val   = `SELECT`
+                    t_arg = VALUE string_table( ( |{ lv_table - 1 }| ) ) ).
+    mo_test->set_model( path = `/MT_COLUMN/0/TITLE`
+                        val  = `Pos|Item` ).
+    mo_test->event( `APPLY` ).
+    mo_test->set_model( path = `/MT_DESIGN/7/X`
+                        val  = 40 ).
+    mo_test->event( `DESIGN` ).
+    ls_form = form( ).
+    cl_abap_unit_assert=>assert_equals( exp = 40 act = ls_form-t_element[ 8 ]-x ).
+    cl_abap_unit_assert=>assert_equals( exp = `Pos|Item` act = ls_form-t_element[ lv_table ]-t_column[ 1 ]-title ).
   ENDMETHOD.
 
   METHOD delete_key_in_the_list.
@@ -2084,6 +2163,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_code LIKE lo_app->mv_code.
     DATA lt_line TYPE string_table.
+    DATA lv_line TYPE string.
     DATA lv_call LIKE lo_app->mv_call.
     DATA lv_popup TYPE string.
     " Export shows the whole class: the definition as it is in the editor,
@@ -2101,7 +2181,7 @@ CLASS ltcl_editor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_false( xsdbool( lv_code CS `DATA_CLASS` ) ).
     " nothing a line of source could not hold, nothing a system would trim
     SPLIT lv_code AT |\n| INTO TABLE lt_line.
-    LOOP AT lt_line INTO DATA(lv_line).
+    LOOP AT lt_line INTO lv_line.
       cl_abap_unit_assert=>assert_true( xsdbool( strlen( lv_line ) <= 130 ) ).
       cl_abap_unit_assert=>assert_differs( exp = ` ` act = substring( val = lv_line && `.` off = strlen( lv_line ) ) ).
     ENDLOOP.
