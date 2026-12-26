@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+
+- `Sample values` takes JSON that begins with a line end or a tab. It was refused as "no JSON object".
+- The list of names the class does not declare is complete: a name that begins another one of the list, `MENGE` next to `MENGE_OLD`, was left out.
+- A drag on the canvas keeps the column titles of a table as they were typed. A `|` in one became a blank.
+- `Declare in the class` is not offered for a name of more than 30 characters, which no attribute can have.
+- Dynamic layout page: closing the file dialog without a file says nothing, where an import said "Cannot read properties of undefined (reading 'size')"; the same layout file can be imported twice; `Add block` stops at the 80 blocks a saved layout is restored with.
+- abaplint 2.120.154, with every rule on that fits the code.
+
 ## 0.3.1
 
 Dynamic layout page:

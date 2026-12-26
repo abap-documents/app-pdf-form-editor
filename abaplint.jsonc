@@ -83,7 +83,8 @@
     //       noise rather than switched off one by one
     //   38  taste (short_case, if_in_if, yoda conditions, method_length,
     //       prefer_xsdbool, omit_parameter_name ...). Legitimate opinions, and
-    //       a template must not impose them on somebody else's codebase
+    //       a template must not impose them on somebody else's codebase -
+    //       this repository has them on since 2026-12-26, see below
     //
     // Measured before adopting, not after: with these 56 on, abap2UI5/samples
     // (317 files, 152 real apps) reports 127 findings and every one is a
@@ -96,7 +97,7 @@
     // preferred_parameter_ignored, redundant_conversion and
     // wrong_abapdoc_position joined the core below; the other five
     // (else_after_all_returns, prefer_abap_bool, prefer_abap_bool_values,
-    // unnecessary_loop_guard, use_message_class) are taste and stay out.
+    // unnecessary_loop_guard, use_message_class) are taste and follow below.
 
     // Correctness - a defect, not a preference
     "ambiguous_statement": true,
@@ -183,7 +184,7 @@
     // the ABAP editor strips a trailing blank when it saves, so a line that
     // ends in one comes back changed on the next pull - for everyone
     "whitespace_end": true,
-    "definitions_top": false,
+    "definitions_top": true,
     "7bit_ascii": true,
     "line_length": {
       "length": 255
@@ -203,6 +204,214 @@
     "literal_exceeds_target": true,
     "sy_tabix_after_read": true,
     "try_cast_empty_catch": true,
-    "unnecessary_continue": true
+    "unnecessary_continue": true,
+    "abap_language_version": true,
+    "abapdoc_html_tag": true,
+    "abapdoc_leading_at": true,
+    "abapdoc_parameter_names": true,
+    "abapdoc_short_link": true,
+    "abapdoc_shorttext_length": true,
+    "add_test_attributes": true,
+    "aff_and_xml": true,
+    "alias_never_reassigned": true,
+    "align_pseudo_comments": true,
+    "allowed_object_naming": true,
+    "bdef_check_syntax": true,
+    "bdef_parser_error": true,
+    "begin_single_include": true,
+    "boolean_flag_via_if": true,
+    "bound_check_after_create": true,
+    "call_transaction_authority_check": true,
+    "cast_via_generic_reference": true,
+    "cds_association_name": true,
+    "cds_check_syntax": true,
+    "cds_comment_style": true,
+    "cds_field_order": true,
+    "cds_legacy_view": true,
+    "cds_naming": true,
+    "cds_parser_error": true,
+    "chain_mainly_declarations": true,
+    "changing_sorted_line": true,
+    "character_field_literal_blanks": true,
+    "check_comments": true,
+    "check_text_elements": true,
+    "check_transformation_exists": true,
+    "clear_after_declaration": true,
+    "clear_before_overwrite": true,
+    "commented_code": true,
+    "constant_classes": true,
+    "constant_condition": true,
+    "constructor_visibility_public": true,
+    "copy_chain": true,
+    "copy_of_initial_variable": true,
+    "definitions_in_module": true,
+    "delete_index_in_loop": true,
+    "double_space": true,
+    "downport_unavailable": true,
+    "dynamic_name_exists": true,
+    "dynamic_where_empty": true,
+    "dynpro_checks": true,
+    "easy_to_find_messages": true,
+    "else_after_all_returns": true,
+    "exception_cause_inlined": true,
+    "exit_or_check": true,
+    "expand_macros": true,
+    "exporting": true,
+    "field_symbol_never_assigned": true,
+    "final_newline": true,
+    "fm_global_parameters_obsolete": true,
+    "forbidden_addition": true,
+    "forbidden_identifier": true,
+    "forbidden_kernel_write": true,
+    "forbidden_pseudo_and_pragma": true,
+    "forbidden_statement": true,
+    "forbidden_types": true,
+    "form_tables_obsolete": true,
+    "function_module_parameter_names": true,
+    "function_module_recommendations": true,
+    "function_parameter_type": true,
+    "functional_writing": true,
+    "generic_regex": true,
+    "identical_form_names": true,
+    "if_in_if": true,
+    "implicit_start_of_selection": true,
+    "importing_reference_escapes": true,
+    "in_statement_indentation": true,
+    "indentation": true,
+    "inline_generic_source": true,
+    "inline_packed_computation": true,
+    "integer_division_rounds": true,
+    "intf_referencing_clas": true,
+    "is_assigned_in_loop": true,
+    "keyword_case": true,
+    "line_only_punc": true,
+    "local_class_naming": true,
+    "loop_target_misuse": true,
+    "macro_naming": true,
+    "many_parentheses": true,
+    "max_one_method_parameter_per_line": true,
+    "max_one_statement": true,
+    "message_exists": true,
+    "modify_key_only_table": true,
+    "msag_consistency": true,
+    "names_no_dash": true,
+    "nesting": true,
+    "no_aliases": true,
+    "no_comments_between_methods": true,
+    "no_exclamation_escape": true,
+    "no_external_form_calls": true,
+    "no_macros": true,
+    "no_mandt_in_database_operations": true,
+    "nrob_consistency": true,
+    "omit_parameter_name": true,
+    "omit_preceding_zeros": true,
+    "omit_receiving": true,
+    "pragma_style": true,
+    "prefer_abap_bool": true,
+    "prefer_abap_bool_values": true,
+    "prefer_corresponding": true,
+    "prefer_inline_cast": true,
+    "prefer_insert_into_table": true,
+    "prefer_is_not": true,
+    "prefer_pragmas": true,
+    "prefer_raise_exception_new": true,
+    "prefer_raise_message": true,
+    "prefer_returning_to_exporting": true,
+    "prefer_xsdbool": true,
+    "preferred_compare_operator": true,
+    "prefix_is_current_class": true,
+    "range_row_values": true,
+    "reduce_procedural_code": true,
+    "reduce_string_templates": true,
+    "redundant_cast": true,
+    "release_idoc": true,
+    "remove_descriptions": true,
+    "rfc_error_handling": true,
+    "selection_screen_naming": true,
+    "selection_screen_texts_missing": true,
+    "sequential_blank": true,
+    "sequential_read_sorted": true,
+    "short_case": true,
+    "sicf_consistency": true,
+    "slow_parameter_passing": true,
+    "smim_consistency": true,
+    "sort_empty_key": true,
+    "sort_required": true,
+    "space_before_colon": true,
+    "space_before_dot": true,
+    "stale_subrc": true,
+    "start_at_tab": true,
+    "static_call_via_instance": true,
+    "subrc_after_assign": true,
+    "suspicious_loop": true,
+    "sy_read_restriction": true,
+    "sy_tabix_overwritten_in_loop": true,
+    "tabl_enhancement_category": true,
+    "table_expression_after_split": true,
+    "tables_declared_locally": true,
+    "timestampl_to_timestamp": true,
+    "tran_consistency": true,
+    "type_form_parameters": true,
+    "types_naming": true,
+    "uncatchable_duplicate_key": true,
+    "unhandled_classic_exception": true,
+    "unit_test_assertions": true,
+    "unit_test_side_effects": true,
+    "unnecessary_copy": true,
+    "unnecessary_loop_guard": true,
+    "unused_macros": true,
+    "use_bool_expression": true,
+    "use_line_exists": true,
+    "use_message_class": true,
+    "use_new": true,
+    "xml_indentation": true,
+
+    // ---- 2026-12-26, @abaplint/cli 2.120.154 -------------------------------
+    //
+    // The rules above that were called taste are on as well where they have
+    // nothing to say here, and the ones below once their few findings were
+    // fixed. What stays off is listed at the end, each with its reason.
+    "abapdoc": true,
+    "align_type_expressions": true,
+    "change_if_to_case": true,
+    "newline_between_methods": true,
+    "no_inline_in_optional_branches": true,
+
+    // On, with the setting that fits this code:
+    // DEFAULT KEY is how the tables here are typed, it exists on 7.02
+    "avoid_use": {"defaultKey": false},
+    // `client` is the name every app of abap2UI5 gives it
+    "class_attribute_names": {"ignoreNames": ["client"]},
+    // the limits are what the largest methods have today - edit_load copies
+    // one property after the other: a method does not grow past them
+    "cyclomatic_complexity": {"max": 36},
+    "method_length": {"statements": 190},
+    // a field of the data is found by the name the form has for it
+    "no_dynamic_stuff": {"assign": false},
+    // index <= lines( table ) is the usual order, only a literal is refused
+    "no_yoda_conditions": {"onlyConstants": true},
+
+    // Off - the house style, or a rewrite of the whole source with no gain:
+    // a call on one line, `exp = 1 act = 2`, is not broken into two
+    "align_parameters": false,
+    "line_break_multiple_parameters": false,
+    // the abap2UI5 linter lays out a view chain (chain-house-layout): a
+    // parameter on its own line, a blank line between two parts of a tree
+    "empty_line_in_statement": false,
+    "keep_single_parameter_on_one_line": false,
+    // Hungarian prefixes for data; parameters are named after what they are,
+    // without one, as in abap2UI5; field symbols and view nodes are plain
+    "local_variable_names": false,
+    "method_parameter_names": false,
+    "no_prefixes": false,
+    // abap2UI5 binds public attributes, and only those
+    "no_public_attributes": false,
+    // declarations stand at the top of a method, 508 of them
+    "prefer_inline": false,
+    // a long text is pieces of literals joined with &&: in a template its
+    // braces - a placeholder of a form is written in them - need an escape
+    "prefer_string_template": false,
+    // a test names what it asserts
+    "single_use_expression_temp": false
   }
 }

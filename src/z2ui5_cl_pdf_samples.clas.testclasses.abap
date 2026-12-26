@@ -177,6 +177,7 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA ls_sample TYPE z2ui5_cl_pdf_samples=>ty_s_sample.
     DATA lv_definition TYPE string.
     DATA lv_name TYPE string.
+    DATA lv_line TYPE string.
     DATA lt_line TYPE string_table.
     LOOP AT z2ui5_cl_pdf_samples=>list( ) INTO ls_sample.
       lv_definition = z2ui5_cl_pdf_samples=>definition( ls_sample-id ).
@@ -198,7 +199,7 @@ CLASS ltcl_samples IMPLEMENTATION.
                                            msg = ls_sample-id ).
       " no line a source could not hold, nothing a system would trim
       SPLIT lv_definition AT |\n| INTO TABLE lt_line.
-      LOOP AT lt_line INTO DATA(lv_line).
+      LOOP AT lt_line INTO lv_line.
         cl_abap_unit_assert=>assert_true( act = xsdbool( strlen( lv_line ) <= 100 )
                                           msg = lv_line ).
       ENDLOOP.

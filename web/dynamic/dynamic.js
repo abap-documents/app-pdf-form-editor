@@ -7,6 +7,8 @@ const linked=project?.expires>Date.now()&&location.search.includes('studio');
 $('return').hidden=!linked;
 $('data').value=JSON.stringify(linked?project.data:{number:'INV-42',buyer:'Example AG',items:[{name:'Pump',qty:2},{name:'Valve',qty:3}],terms:'Due within 30 days'},null,2);
 let blocks=[{kind:'Heading',text:'Document {number}'},{kind:'Paragraph',text:'Prepared for {buyer}'},{kind:'Table',text:'Item|Quantity',fields:'name|qty',list:'items'},{kind:'Paragraph',text:'{terms}',when:'terms'}];
+// what restore takes: a layout with more could be saved and never opened again
+const limit=80;
 let logo='',version=0,urls=[],drag;
 if(linked){$('color').value=project.color;if(project.logo?.startsWith('data:image/png;'))logo=project.logo}
 function model(){
@@ -31,7 +33,7 @@ function restore(raw){
  const x=JSON.parse(raw);
  const text=v=>typeof v==='string',optional=v=>v==null||text(v);
  // every block needs the texts its kind is drawn from: a block without them fails at each refresh
- if(!x||x.schema!==1||!Array.isArray(x.blocks)||x.blocks.length>80||
+ if(!x||x.schema!==1||!Array.isArray(x.blocks)||x.blocks.length>limit||
   x.blocks.some(b=>!b||!['Heading','Table','Paragraph','Page break'].includes(b.kind)||!optional(b.when)||
    (b.kind==='Page break'?!optional(b.text):!text(b.text))||(b.kind==='Table'&&(!text(b.list)||!text(b.fields))))||
   !['Sans','Serif'].includes(x.font)||!/^#[0-9a-f]{6}$/i.test(x.color)||!optional(x.logo)||
@@ -92,11 +94,15 @@ async function generate(exporting,back=false){
   db.close();location.assign('/app-document-studio/projects.html?design='+encodeURIComponent(project.id));
  }
 }
-$('add').onclick=()=>{blocks.push({kind:$('type').value,text:'New block',list:'items',fields:'name'});list()};
-$('logo').onchange=run(async()=>{const f=$('logo').files[0];if(!f||f.size>300000)throw Error('PNG up to 300 KB');const reader=new FileReader();reader.onload=()=>{logo=reader.result;refresh()};reader.readAsDataURL(f)});
+$('add').onclick=run(()=>{if(blocks.length>=limit)throw Error('A layout has up to '+limit+' blocks');blocks.push({kind:$('type').value,text:'New block',list:'items',fields:'name'});list()});
+$('logo').onchange=run(async()=>{const f=$('logo').files[0];if(!f)return;if(f.size>300000)throw Error('PNG up to 300 KB');const reader=new FileReader();reader.onload=()=>{logo=reader.result;refresh()};reader.readAsDataURL(f)});
 $('clear').onclick=()=>{logo='';refresh()};
 $('save').onclick=run(()=>{localStorage.setItem('adoc.layout',snapshot());status('Saved locally')});
 $('load').onclick=run(()=>{const raw=localStorage.getItem('adoc.layout');if(!raw)throw Error('No layout saved in this browser');restore(raw)});
-$('import').onchange=run(async()=>{const file=$('import').files[0];if(file.size>600000)throw Error('File too large');restore(await file.text())});
+$('import').onchange=run(async()=>{
+ const file=$('import').files[0];if(!file)return;
+ // the same file, corrected, is a change again
+ try{if(file.size>600000)throw Error('File too large');restore(await file.text())}finally{$('import').value=''}
+});
 for(const k of ['data','font','color'])$(k).oninput=refresh;
 $('render').onclick=run(()=>generate(true));$('return').onclick=run(()=>generate(true,true));list();
