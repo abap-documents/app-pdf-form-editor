@@ -150,6 +150,7 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS blocks_have_their_own_names FOR TESTING RAISING cx_static_check.
     METHODS block_copied_with_its_rows FOR TESTING RAISING cx_static_check.
     METHODS renamed_block_keeps_its_rows FOR TESTING RAISING cx_static_check.
+    METHODS import_and_export_are_one FOR TESTING RAISING cx_static_check.
     METHODS renamed_class_is_exported FOR TESTING RAISING cx_static_check.
     METHODS typed_and_closed_is_drafted FOR TESTING RAISING cx_static_check.
     METHODS other_message_of_the_class FOR TESTING RAISING cx_static_check.
@@ -3651,6 +3652,30 @@ CLASS ltcl_editor IMPLEMENTATION.
     mo_test->event( `APPLY` ).
     cl_abap_unit_assert=>assert_equals( exp = `Items` act = element( 1 )-name ).
     cl_abap_unit_assert=>assert_equals( exp = `Items` act = element( 2 )-block ).
+  ENDMETHOD.
+
+  METHOD import_and_export_are_one.
+    DATA lv_code TYPE string.
+    DATA lv_source TYPE string.
+    " what was exported comes out as it went in: no line is added, and
+    " neither the ABAP Doc of the class nor a comment between its two parts
+    " is lost
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = VALUE string_table( ( `LETTER` ) ) ).
+    lv_code = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ).
+    DO 2 TIMES.
+      lv_source = lv_code.
+      IF sy-index = 2.
+        lv_source = |"! <p>A letter</p>\n{ replace( val  = lv_code
+                                                    sub  = |\nENDCLASS.\n\n|
+                                                    with = |\nENDCLASS.\n\n\n\n* the methods\n| ) }|.
+      ENDIF.
+      mo_test->event( `PASTE` ).
+      mo_test->set_model( path = `/MV_PASTE`
+                          val  = lv_source ).
+      mo_test->event( `PASTE_OPEN` ).
+      cl_abap_unit_assert=>assert_equals( exp = lv_source act = CAST z2ui5_cl_pdf_editor( mo_test->app( ) )->code( ) ).
+    ENDDO.
   ENDMETHOD.
 
   METHOD renamed_class_is_exported.

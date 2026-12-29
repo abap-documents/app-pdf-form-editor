@@ -24,6 +24,9 @@ Blocks and tables:
 
 Files and messages:
 
+- A class that was exported and imported comes out as it went in. The export added an empty line, and an ABAP Doc comment in front of the class or a comment between its two parts was lost.
+- The buttons for the font and the background are shown whole at the usual width of the pane, and so are `Remove the image`, `on every page` and a position of 100 mm or more. X, Y and each part of the header and the footer have a row of their own.
+- The three tab strips have a name for a screen reader.
 - `Download PDF` says that a form does not print. It handed over the printout of the form before.
 - `Export` writes the implementation under the name the class has now, and once. After a rename in the code editor it kept the old name, and a whole class typed there was followed by the implementation of the one before.
 - JSON sample data: `2026-03-01`, `2026-03-01T14:05:09` and `14:05:09` fill a date and a time. A date became `2026-03-`.

@@ -1062,6 +1062,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->ele( `SegmentedButton`
                 )->a( n = `selectedKey`     v = client->_bind( mv_tab )
                 )->a( n = `selectionChange` v = client->_event( `TAB` )
+                )->a( n = `tooltip`         v = `The class, the elements of the form or the fields of the class`
                 )->a( n = `width`           v = `100%`
                 )->ele( `items`
                     )->tag( `SegmentedButtonItem`
@@ -1496,6 +1497,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->ele( `SegmentedButton`
                 )->a( n = `selectedKey`     v = client->_bind( mv_pane )
                 )->a( n = `selectionChange` v = client->_event( `PANE` )
+                )->a( n = `tooltip`         v = `The properties of the element or of the form`
                 )->a( n = `width`           v = `100%`
                 )->ele( `items`
                     )->tag( `SegmentedButtonItem`
@@ -1694,6 +1696,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`             v = client->_bind( mv_upload )
             )->a( n = `path`              v = client->_bind( mv_upload_name )
             )->a( n = `buttonText`        v = `PNG, JPEG or SVG`
+            )->a( n = `buttonOnly`        v = `true`
             )->a( n = `fileType`          v = `png,jpg,jpeg,svg`
             )->a( n = `checkDirectUpload` v = `true`
             )->a( n = `visible`           v = client->_bind( ms_show-image )
@@ -1703,6 +1706,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
         )->tag( `Text`
             )->a( n = `text`    v = client->_bind( ms_edit-image_info )
             )->a( n = `visible` v = client->_bind( ms_show-image )
+        )->tag( `Label`
+            )->a( n = `visible` v = client->_bind( ms_show-bytes )
         )->tag( `Button`
             )->a( n = `text`    v = `Remove the image`
             )->a( n = `icon`    v = `sap-icon://delete`
@@ -1800,6 +1805,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " the four buttons every editor of a text has
     content->ele( `SegmentedButton`
         )->a( n = `selectedKey`     v = client->_bind( ms_edit-align )
+        )->a( n = `tooltip`         v = `Alignment of the text`
         )->a( n = `visible`         v = client->_bind( ms_show-align )
         )->a( n = `selectionChange` v = client->_event( `APPLY` )
         )->ele( `items`
@@ -1946,6 +1952,8 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `visible`  v = client->_bind( ms_show-position )
             )->a( n = `select`   v = client->_event( `APPLY` ) ).
     " which of the pages: the first one, those after it, the last one
+    content->tag( `Label`
+        )->a( n = `visible` v = client->_bind( ms_show-pages ) ).
     content->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( ms_edit-pages )
         )->a( n = `tooltip`     v = `The pages it is on - the last one is known when the form is printed`
@@ -1965,13 +1973,16 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `key`  v = `LAST`
             )->a( n = `text` v = `the last page` ).
     content->tag( `Label`
-        )->a( n = `text`    v = `X / Y (mm)`
+        )->a( n = `text`    v = `X (mm)`
         )->a( n = `visible` v = client->_bind( ms_show-position )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-x )
             )->a( n = `displayValuePrecision` v = `2`
             )->a( n = `visible` v = client->_bind( ms_show-position )
             )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Y (mm)`
+            )->a( n = `visible` v = client->_bind( ms_show-position )
         )->tag( `StepInput`
             )->a( n = `value`   v = client->_bind( ms_edit-y )
             )->a( n = `displayValuePrecision` v = `2`
@@ -2355,6 +2366,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
 
     content->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( ms_head-orientation )
+        )->a( n = `tooltip`     v = `Portrait or landscape`
         )->a( n = `change`      v = client->_event( `APPLY` )
 
         )->tag( n = `Item` ns = `core`
@@ -2402,24 +2414,32 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `placeholder` v = `Page \{page\} of \{pages\}`
             )->a( n = `change`      v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text` v = `Header left / centre / right`
+            )->a( n = `text` v = `Header left`
         )->tag( `Input`
             )->a( n = `value`  v = client->_bind( ms_head-header_left )
             )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Header centre`
         )->tag( `Input`
             )->a( n = `value`  v = client->_bind( ms_head-header_center )
             )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Header right`
         )->tag( `Input`
             )->a( n = `value`  v = client->_bind( ms_head-header_right )
             )->a( n = `change` v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text` v = `Footer left / centre / right`
+            )->a( n = `text` v = `Footer left`
         )->tag( `Input`
             )->a( n = `value`  v = client->_bind( ms_head-footer_left )
             )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Footer centre`
         )->tag( `Input`
             )->a( n = `value`  v = client->_bind( ms_head-footer_center )
             )->a( n = `change` v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text` v = `Footer right`
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_head-footer_right )
             )->a( n = `placeholder` v = `\{page\} / \{pages\}`
@@ -2431,31 +2451,43 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `selected` v = client->_bind( ms_head-first_page )
             )->a( n = `select`   v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Its header`
+            )->a( n = `text`    v = `Its header left`
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
         )->tag( `Input`
             )->a( n = `value`   v = client->_bind( ms_head-first_header_left )
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
             )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Its header centre`
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
         )->tag( `Input`
             )->a( n = `value`   v = client->_bind( ms_head-first_header_center )
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
             )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Its header right`
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
         )->tag( `Input`
             )->a( n = `value`   v = client->_bind( ms_head-first_header_right )
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
             )->a( n = `change`  v = client->_event( `APPLY` )
         )->tag( `Label`
-            )->a( n = `text`    v = `Its footer`
+            )->a( n = `text`    v = `Its footer left`
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
         )->tag( `Input`
             )->a( n = `value`   v = client->_bind( ms_head-first_footer_left )
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
             )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Its footer centre`
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
         )->tag( `Input`
             )->a( n = `value`   v = client->_bind( ms_head-first_footer_center )
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
             )->a( n = `change`  v = client->_event( `APPLY` )
+        )->tag( `Label`
+            )->a( n = `text`    v = `Its footer right`
+            )->a( n = `visible` v = client->_bind( ms_head-first_page )
         )->tag( `Input`
             )->a( n = `value`   v = client->_bind( ms_head-first_footer_right )
             )->a( n = `visible` v = client->_bind( ms_head-first_page )
@@ -2493,10 +2525,13 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`             v = client->_bind( mv_upload )
             )->a( n = `path`              v = client->_bind( mv_upload_name )
             )->a( n = `buttonText`        v = `TrueType or OpenType`
+            )->a( n = `buttonOnly`        v = `true`
             )->a( n = `tooltip`           v = `Embedded, for every character the standard fonts do not have - and for PDF/A`
             )->a( n = `fileType`          v = `ttf,otf,ttc`
             )->a( n = `checkDirectUpload` v = `true`
             )->a( n = `upload`            v = client->_event( `FONT_UPLOAD` )
+        )->tag( `Label`
+            )->a( n = `visible` v = client->_bind( ms_head-has_font )
         )->tag( `Button`
             )->a( n = `text`    v = `Remove the font`
             )->a( n = `icon`    v = `sap-icon://delete`
@@ -2512,17 +2547,22 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
             )->a( n = `value`             v = client->_bind( mv_upload )
             )->a( n = `path`              v = client->_bind( mv_upload_name )
             )->a( n = `buttonText`        v = `PDF, every page`
+            )->a( n = `buttonOnly`        v = `true`
             )->a( n = `tooltip`           v = `The first page of the file under every page - a letterhead`
             )->a( n = `fileType`          v = `pdf`
             )->a( n = `checkDirectUpload` v = `true`
             )->a( n = `upload`            v = client->_event( `BACKGROUND_UPLOAD` )
+        )->tag( `Label`
         )->tag( n = `FileUploader` ns = `z2ui5`
             )->a( n = `value`             v = client->_bind( mv_upload )
             )->a( n = `path`              v = client->_bind( mv_upload_name )
             )->a( n = `buttonText`        v = `PDF, first page`
+            )->a( n = `buttonOnly`        v = `true`
             )->a( n = `fileType`          v = `pdf`
             )->a( n = `checkDirectUpload` v = `true`
             )->a( n = `upload`            v = client->_event( `BACKGROUND_FIRST_UPLOAD` )
+        )->tag( `Label`
+            )->a( n = `visible` v = client->_bind( ms_head-has_background )
         )->tag( `Button`
             )->a( n = `text`    v = `Remove the background`
             )->a( n = `icon`    v = `sap-icon://delete`
@@ -6295,6 +6335,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
   METHOD form_source.
     DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     DATA lv_definition TYPE string.
+    DATA lv_end TYPE i.
 
     TRY.
         ls_form = zabapdoc_cl_adoc_pdf_form=>parse( zabapdoc_cl_adoc_pdf_source=>form_text( val ) ).
@@ -6307,8 +6348,17 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     " form for the class that is there
     lv_definition = zabapdoc_cl_adoc_pdf_source=>definition( val ).
     IF lv_definition IS NOT INITIAL.
-      mv_definition = lv_definition.
+      " with what stands in front of either: the ABAP Doc of the class, and
+      " the lines between the two, so that the export is what was imported
+      lv_end = find( val = val
+                     sub = lv_definition ) + strlen( lv_definition ).
+      mv_definition = substring( val = val
+                                 len = lv_end ).
       mv_implementation = zabapdoc_cl_adoc_pdf_source=>implementation( val ).
+      IF mv_implementation IS NOT INITIAL.
+        mv_implementation = substring( val = val
+                                       off = lv_end ).
+      ENDIF.
     ENDIF.
     CLEAR mt_import_note.
     form_set( ls_form ).
@@ -6761,6 +6811,7 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     DATA lv_interface TYPE string.
     DATA lv_source LIKE mv_definition.
     DATA lv_implementation LIKE mv_implementation.
+    DATA lv_start TYPE i.
     DATA lv_at TYPE i.
     DATA lv_name TYPE string.
     ls_form = form( ).
@@ -6792,16 +6843,20 @@ CLASS z2ui5_cl_pdf_editor IMPLEMENTATION.
     IF mv_implementation IS NOT INITIAL AND zabapdoc_cl_adoc_pdf_source=>implementation( mv_definition ) IS INITIAL.
       " of the class by its name of now: it may have been renamed since
       lv_implementation = mv_implementation.
+      lv_start = find( val = to_upper( lv_implementation )
+                       sub = `CLASS ` ).
       lv_at = find( val = to_upper( lv_implementation )
-                    sub = ` IMPLEMENTATION` ).
+                    sub = ` IMPLEMENTATION`
+                    off = lv_start ).
       lv_name = to_lower( zabapdoc_cl_adoc_pdf_source=>class_name( mv_definition ) ).
-      IF lv_at > 6 AND to_lower( condense( substring( val = lv_implementation
-                                                      off = 6
-                                                      len = lv_at - 6 ) ) ) <> lv_name.
-        lv_implementation = |CLASS { lv_name }{ substring( val = lv_implementation
-                                                           off = lv_at ) }|.
+      IF lv_at > lv_start + 6 AND to_lower( condense( substring( val = lv_implementation
+                                                                 off = lv_start + 6
+                                                                 len = lv_at - lv_start - 6 ) ) ) <> lv_name.
+        lv_implementation = |{ substring( val = lv_implementation
+                                          len = lv_start ) }CLASS { lv_name }{ substring( val = lv_implementation
+                                                                                         off = lv_at ) }|.
       ENDIF.
-      lv_source = |{ mv_definition }\n\n\n{ lv_implementation }|.
+      lv_source = mv_definition && lv_implementation.
     ENDIF.
     result = zabapdoc_cl_adoc_pdf_source=>with_form( val       = lv_source
                                              text      = lv_text

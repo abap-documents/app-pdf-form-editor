@@ -282,7 +282,21 @@ try {
   if (!code.startsWith("CLASS zcl_smoke DEFINITION PUBLIC.") || !code.includes('result = `<form version="1">')) {
     problems.push("Export did not hand back the imported class with a form in its get( )");
   }
+  if (!code.startsWith(imported.split("  METHOD")[0])) problems.push("Export changed the lines around the imported class");
   await page.click('.sapMDialog button:has-text("Close")');
+  await page.waitForTimeout(800);
+
+  // the upload buttons of the form are inside their cells
+  await page.click('.sapMSegBBtn:has-text("Form")');
+  await page.waitForTimeout(1200);
+  const uploads = await page.evaluate(() => [...document.querySelectorAll(".sapUiForm .sapUiFup")].filter((e) => e.offsetParent).map((e) => {
+    const cell = e.parentElement.getBoundingClientRect();
+    const button = e.querySelector("button").getBoundingClientRect();
+    return {text: e.innerText.trim(), whole: button.right <= cell.right + 1};
+  }));
+  if (uploads.length !== 3) problems.push(`the form pane shows ${uploads.length} upload buttons instead of 3`);
+  for (const {text} of uploads.filter((one) => !one.whole)) problems.push(`the button ${text} is cut off`);
+  await page.click('.sapMSegBBtn:has-text("Element"):not(:has-text("Elements"))');
   await page.waitForTimeout(800);
 
   // the browser keeps the form: a page loaded again opens on it
