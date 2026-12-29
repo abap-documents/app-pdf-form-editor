@@ -150,6 +150,7 @@ CLASS ltcl_editor DEFINITION FINAL
     METHODS blocks_have_their_own_names FOR TESTING RAISING cx_static_check.
     METHODS block_copied_with_its_rows FOR TESTING RAISING cx_static_check.
     METHODS renamed_block_keeps_its_rows FOR TESTING RAISING cx_static_check.
+    METHODS import_and_export_are_one FOR TESTING RAISING cx_static_check.
     METHODS renamed_class_is_exported FOR TESTING RAISING cx_static_check.
     METHODS typed_and_closed_is_drafted FOR TESTING RAISING cx_static_check.
     METHODS other_message_of_the_class FOR TESTING RAISING cx_static_check.
@@ -6330,6 +6331,37 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     cl_abap_unit_assert=>assert_equals( exp = `Items` act = element( 2 )-block ).
   ENDMETHOD.
 
+  METHOD import_and_export_are_one.
+    DATA lv_code TYPE string.
+    DATA lv_source TYPE string.
+    " what was exported comes out as it went in: no line is added, and
+    " neither the ABAP Doc of the class nor a comment between its two parts
+    " is lost
+    DATA temp680 TYPE string_table.
+    CLEAR temp680.
+    INSERT `LETTER` INTO TABLE temp680.
+    mo_test->event( val   = `SAMPLE`
+                    t_arg = temp680 ).
+    DATA temp682 TYPE REF TO /z2ui5/cl_pdf_editor.
+    temp682 ?= mo_test->app( ).
+    lv_code = temp682->code( ).
+    DO 2 TIMES.
+      lv_source = lv_code.
+      IF sy-index = 2.
+        lv_source = |"! <p>A letter</p>\n{ replace( val  = lv_code
+                                                    sub  = |\nENDCLASS.\n\n|
+                                                    with = |\nENDCLASS.\n\n\n\n* the methods\n| ) }|.
+      ENDIF.
+      mo_test->event( `PASTE` ).
+      mo_test->set_model( path = `/MV_PASTE`
+                          val  = lv_source ).
+      mo_test->event( `PASTE_OPEN` ).
+      DATA temp683 TYPE REF TO /z2ui5/cl_pdf_editor.
+      temp683 ?= mo_test->app( ).
+      cl_abap_unit_assert=>assert_equals( exp = lv_source act = temp683->code( ) ).
+    ENDDO.
+  ENDMETHOD.
+
   METHOD renamed_class_is_exported.
     DATA lo_app TYPE REF TO /z2ui5/cl_pdf_editor.
     DATA lv_code TYPE string.
@@ -6339,17 +6371,17 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     mo_test->set_model( path = `/MV_PASTE`
                         val  = a_class( ) ).
     mo_test->event( `PASTE_OPEN` ).
-    DATA temp680 TYPE REF TO /z2ui5/cl_pdf_editor.
-    temp680 ?= mo_test->app( ).
-    lo_app = temp680.
+    DATA temp684 TYPE REF TO /z2ui5/cl_pdf_editor.
+    temp684 ?= mo_test->app( ).
+    lo_app = temp684.
     mo_test->set_model( path = `/MV_DEFINITION`
                         val  = replace( val  = lo_app->mv_definition
                                         sub  = `zcl_not_here`
                                         with = `zcl_other` ) ).
     mo_test->event( `MODEL` ).
-    DATA temp681 TYPE REF TO /z2ui5/cl_pdf_editor.
-    temp681 ?= mo_test->app( ).
-    lv_code = temp681->code( ).
+    DATA temp685 TYPE REF TO /z2ui5/cl_pdf_editor.
+    temp685 ?= mo_test->app( ).
+    lv_code = temp685->code( ).
     DATA temp213 TYPE xsdboolean.
     temp213 = boolc( lv_code CS `CLASS zcl_other DEFINITION` ).
     cl_abap_unit_assert=>assert_true( temp213 ).
@@ -6371,37 +6403,37 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     " the dialog of a column closed with Escape: what was typed is in the
     " form, and so it is in the draft a reload brings back
     lv_table = first_of( zabapdoc_cl_adoc_pdf_form=>cs_type-table ).
-    DATA temp682 TYPE string_table.
-    CLEAR temp682.
-    DATA temp80 LIKE LINE OF temp682.
+    DATA temp686 TYPE string_table.
+    CLEAR temp686.
+    DATA temp80 LIKE LINE OF temp686.
     temp80 = |{ lv_table - 1 }|.
-    INSERT temp80 INTO TABLE temp682.
+    INSERT temp80 INTO TABLE temp686.
     mo_test->event( val   = `SELECT`
-                    t_arg = temp682 ).
-    DATA temp684 TYPE string_table.
-    CLEAR temp684.
-    INSERT `1` INTO TABLE temp684.
+                    t_arg = temp686 ).
+    DATA temp688 TYPE string_table.
+    CLEAR temp688.
+    INSERT `1` INTO TABLE temp688.
     mo_test->event( val   = `COLUMN_MORE`
-                    t_arg = temp684 ).
+                    t_arg = temp688 ).
     mo_test->set_model( path = `/MT_COLUMN/1/SYMBOLOGY`
                         val  = zabapdoc_cl_adoc_pdf_barcode=>cs_type-qr ).
     mo_test->event( `POPUP_CLOSED` ).
     ls_table = element( lv_table ).
-    FIELD-SYMBOLS <temp686> LIKE LINE OF ls_table-t_column.
-    DATA temp687 LIKE sy-tabix.
-    temp687 = sy-tabix.
-    READ TABLE ls_table-t_column INDEX 2 ASSIGNING <temp686>.
-    sy-tabix = temp687.
+    FIELD-SYMBOLS <temp690> LIKE LINE OF ls_table-t_column.
+    DATA temp691 LIKE sy-tabix.
+    temp691 = sy-tabix.
+    READ TABLE ls_table-t_column INDEX 2 ASSIGNING <temp690>.
+    sy-tabix = temp691.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_pdf_barcode=>cs_type-qr act = <temp686>-symbology ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_pdf_barcode=>cs_type-qr act = <temp690>-symbology ).
     DATA temp217 TYPE xsdboolean.
     temp217 = boolc( mo_test->response( ) CS `STORE_DATA` ).
     cl_abap_unit_assert=>assert_true( temp217 ).
-    DATA temp688 TYPE REF TO /z2ui5/cl_pdf_editor.
-    temp688 ?= mo_test->app( ).
-    lo_app = temp688.
+    DATA temp692 TYPE REF TO /z2ui5/cl_pdf_editor.
+    temp692 ?= mo_test->app( ).
+    lo_app = temp692.
     cl_abap_unit_assert=>assert_equals( exp = lo_app->code( ) act = lo_app->ms_draft-value ).
     " a tab alone stores nothing
     mo_test->event( `TAB` ).
@@ -6414,9 +6446,9 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     DATA lv_definition TYPE string.
     " one message goes and another one comes: the strip above the code says
     " the one of now
-    DATA temp689 TYPE REF TO /z2ui5/cl_pdf_editor.
-    temp689 ?= mo_test->app( ).
-    lv_definition = temp689->mv_definition.
+    DATA temp693 TYPE REF TO /z2ui5/cl_pdf_editor.
+    temp693 ?= mo_test->app( ).
+    lv_definition = temp693->mv_definition.
     mo_test->set_model( path = `/MV_TAB`
                         val  = `CLASS` ).
     mo_test->event( `TAB` ).
@@ -6459,26 +6491,26 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     cl_abap_unit_assert=>assert_equals( exp = `L` act = mo_test->model( `/MS_HEAD/ORIENTATION` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `QR` act = mo_test->model( `/MS_EDIT/SYMBOLOGY` ) ).
     ls_form = form( ).
-    DATA temp690 TYPE string_table.
-    CLEAR temp690.
-    INSERT `1` INTO TABLE temp690.
+    DATA temp694 TYPE string_table.
+    CLEAR temp694.
+    INSERT `1` INTO TABLE temp694.
     mo_test->event( val   = `SELECT`
-                    t_arg = temp690 ).
+                    t_arg = temp694 ).
     cl_abap_unit_assert=>assert_equals( exp = `ROWS` act = mo_test->model( `/MS_EDIT/BORDER` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `R` act = mo_test->model( `/MT_COLUMN/0/ALIGN` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `L` act = mo_test->model( `/MT_COLUMN/1/ALIGN` ) ).
     " an element of a block is offered the fields of its rows
-    DATA temp692 TYPE string_table.
-    CLEAR temp692.
-    INSERT `3` INTO TABLE temp692.
+    DATA temp696 TYPE string_table.
+    CLEAR temp696.
+    INSERT `3` INTO TABLE temp696.
     mo_test->event( val   = `SELECT`
-                    t_arg = temp692 ).
+                    t_arg = temp696 ).
     cl_abap_unit_assert=>assert_equals( exp = `C` act = mo_test->model( `/MS_EDIT/ALIGN` ) ).
-    DATA temp694 TYPE REF TO /z2ui5/cl_pdf_editor.
-    temp694 ?= mo_test->app( ).
+    DATA temp698 TYPE REF TO /z2ui5/cl_pdf_editor.
+    temp698 ?= mo_test->app( ).
     DATA temp222 TYPE xsdboolean.
     DATA temp18 LIKE sy-subrc.
-    READ TABLE temp694->mt_insert WITH KEY kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-column TRANSPORTING NO FIELDS.
+    READ TABLE temp698->mt_insert WITH KEY kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-column TRANSPORTING NO FIELDS.
     temp18 = sy-subrc.
     temp222 = boolc( temp18 = 0 ).
     cl_abap_unit_assert=>assert_true(
@@ -6545,9 +6577,9 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
                                         with = `zcl_other`
                                         occ  = 0 ) ).
     mo_test->event( `MODEL` ).
-    DATA temp695 TYPE REF TO /z2ui5/cl_pdf_editor.
-    temp695 ?= mo_test->app( ).
-    lv_code = temp695->code( ).
+    DATA temp699 TYPE REF TO /z2ui5/cl_pdf_editor.
+    temp699 ?= mo_test->app( ).
+    lv_code = temp699->code( ).
     cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = lv_code sub = ` IMPLEMENTATION.` ) ).
     DATA temp223 TYPE xsdboolean.
     temp223 = boolc( lv_code CS `zcl_not_here` ).
@@ -6579,25 +6611,25 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     DATA ls_form TYPE zabapdoc_cl_adoc_pdf_form=>ty_s_form.
     " the canvas makes a table as high as its rows are and reports that, right
     " after the form is on screen and again after every step taken back
-    DATA temp696 TYPE string_table.
-    CLEAR temp696.
-    INSERT `DELIVERY_CANVAS` INTO TABLE temp696.
+    DATA temp700 TYPE string_table.
+    CLEAR temp700.
+    INSERT `DELIVERY_CANVAS` INTO TABLE temp700.
     mo_test->event( val   = `SAMPLE`
-                    t_arg = temp696 ).
+                    t_arg = temp700 ).
     mo_test->set_model( path = `/MT_DESIGN/5/H`
                         val  = `23.74` ).
     mo_test->event( `DESIGN` ).
     cl_abap_unit_assert=>assert_equals( exp = `false` act = mo_test->model( `/MV_CAN_UNDO` ) ).
     ls_form = form( ).
-    FIELD-SYMBOLS <temp698> LIKE LINE OF ls_form-t_element.
-    DATA temp699 LIKE sy-tabix.
-    temp699 = sy-tabix.
-    READ TABLE ls_form-t_element INDEX 6 ASSIGNING <temp698>.
-    sy-tabix = temp699.
+    FIELD-SYMBOLS <temp702> LIKE LINE OF ls_form-t_element.
+    DATA temp703 LIKE sy-tabix.
+    temp703 = sy-tabix.
+    READ TABLE ls_form-t_element INDEX 6 ASSIGNING <temp702>.
+    sy-tabix = temp703.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `23.74` act = |{ <temp698>-h }| ).
+    cl_abap_unit_assert=>assert_equals( exp = `23.74` act = |{ <temp702>-h }| ).
 
     " a step, taken back, with a height of the table that is another one
     mo_test->set_model( path = `/MT_DESIGN/7/Y`
@@ -6611,15 +6643,15 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     cl_abap_unit_assert=>assert_equals( exp = `true` act = mo_test->model( `/MV_CAN_REDO` ) ).
     mo_test->event( `REDO` ).
     ls_form = form( ).
-    FIELD-SYMBOLS <temp700> LIKE LINE OF ls_form-t_element.
-    DATA temp701 LIKE sy-tabix.
-    temp701 = sy-tabix.
-    READ TABLE ls_form-t_element INDEX 8 ASSIGNING <temp700>.
-    sy-tabix = temp701.
+    FIELD-SYMBOLS <temp704> LIKE LINE OF ls_form-t_element.
+    DATA temp705 LIKE sy-tabix.
+    temp705 = sy-tabix.
+    READ TABLE ls_form-t_element INDEX 8 ASSIGNING <temp704>.
+    sy-tabix = temp705.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `200.00` act = |{ <temp700>-y }| ).
+    cl_abap_unit_assert=>assert_equals( exp = `200.00` act = |{ <temp704>-y }| ).
   ENDMETHOD.
 
   METHOD keys_after_a_dialog.
@@ -6631,14 +6663,14 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     mo_test->set_model( path = `/MV_TAB`
                         val  = `ELEMENTS` ).
     mo_test->event( `TAB` ).
-    DATA temp702 TYPE string_table.
-    CLEAR temp702.
-    INSERT `PASTE` INTO TABLE temp702.
-    INSERT `CODE` INTO TABLE temp702.
-    INSERT `CHECK` INTO TABLE temp702.
-    INSERT `SAMPLES` INTO TABLE temp702.
-    INSERT `SAMPLE_EDIT` INTO TABLE temp702.
-    lt_event = temp702.
+    DATA temp706 TYPE string_table.
+    CLEAR temp706.
+    INSERT `PASTE` INTO TABLE temp706.
+    INSERT `CODE` INTO TABLE temp706.
+    INSERT `CHECK` INTO TABLE temp706.
+    INSERT `SAMPLES` INTO TABLE temp706.
+    INSERT `SAMPLE_EDIT` INTO TABLE temp706.
+    lt_event = temp706.
     LOOP AT lt_event INTO lv_event.
       mo_test->event( lv_event ).
       DATA temp224 TYPE xsdboolean.
@@ -6669,24 +6701,6 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     mo_test->event( `NEW` ).
     mo_test->event( `ADD_TABLE` ).
     ls_form = form( ).
-    FIELD-SYMBOLS <temp704> LIKE LINE OF ls_form-t_element.
-    DATA temp705 LIKE sy-tabix.
-    temp705 = sy-tabix.
-    READ TABLE ls_form-t_element INDEX 1 ASSIGNING <temp704>.
-    sy-tabix = temp705.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `T_LINES` act = <temp704>-source ).
-    FIELD-SYMBOLS <temp706> LIKE LINE OF ls_form-t_element.
-    DATA temp707 LIKE sy-tabix.
-    temp707 = sy-tabix.
-    READ TABLE ls_form-t_element INDEX 1 ASSIGNING <temp706>.
-    sy-tabix = temp707.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = 2 act = lines( <temp706>-t_column ) ).
     FIELD-SYMBOLS <temp708> LIKE LINE OF ls_form-t_element.
     DATA temp709 LIKE sy-tabix.
     temp709 = sy-tabix.
@@ -6695,15 +6709,7 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    FIELD-SYMBOLS <temp81> LIKE LINE OF <temp708>-t_column.
-    DATA temp82 LIKE sy-tabix.
-    temp82 = sy-tabix.
-    READ TABLE <temp708>-t_column INDEX 1 ASSIGNING <temp81>.
-    sy-tabix = temp82.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `POSNR` act = <temp81>-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `T_LINES` act = <temp708>-source ).
     FIELD-SYMBOLS <temp710> LIKE LINE OF ls_form-t_element.
     DATA temp711 LIKE sy-tabix.
     temp711 = sy-tabix.
@@ -6712,10 +6718,36 @@ kind = zabapdoc_cl_adoc_pdf_form=>cs_field_kind-value ) > 0 ).
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    FIELD-SYMBOLS <temp83> LIKE LINE OF <temp710>-t_column.
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = lines( <temp710>-t_column ) ).
+    FIELD-SYMBOLS <temp712> LIKE LINE OF ls_form-t_element.
+    DATA temp713 LIKE sy-tabix.
+    temp713 = sy-tabix.
+    READ TABLE ls_form-t_element INDEX 1 ASSIGNING <temp712>.
+    sy-tabix = temp713.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    FIELD-SYMBOLS <temp81> LIKE LINE OF <temp712>-t_column.
+    DATA temp82 LIKE sy-tabix.
+    temp82 = sy-tabix.
+    READ TABLE <temp712>-t_column INDEX 1 ASSIGNING <temp81>.
+    sy-tabix = temp82.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `POSNR` act = <temp81>-name ).
+    FIELD-SYMBOLS <temp714> LIKE LINE OF ls_form-t_element.
+    DATA temp715 LIKE sy-tabix.
+    temp715 = sy-tabix.
+    READ TABLE ls_form-t_element INDEX 1 ASSIGNING <temp714>.
+    sy-tabix = temp715.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    FIELD-SYMBOLS <temp83> LIKE LINE OF <temp714>-t_column.
     DATA temp84 LIKE sy-tabix.
     temp84 = sy-tabix.
-    READ TABLE <temp710>-t_column INDEX 2 ASSIGNING <temp83>.
+    READ TABLE <temp714>-t_column INDEX 2 ASSIGNING <temp83>.
     sy-tabix = temp84.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
